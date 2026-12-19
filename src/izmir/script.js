@@ -347,13 +347,14 @@ function update(t, dt) {
       break;
   }
 }
+const TF = matchMedia('(pointer: coarse)').matches ? 1.5 : 1;   // a fingertip is less exact than a mouse: wider targets on touch screens
 function tap(x, y) {
   if (st.canNext && parent !== window) { st.canNext = 0; say(''); parent.postMessage({ scene: 'next' }, '*'); return; }
   if (st.phase === 'intro') return;
   if (st.phase === 'arrow' && st.arrow) {
     const A = st.arrow, L = arrowLength() * S, [tx, ty] = toScr(A.x, A.y);
     for (let i = 0; i <= 4; i++) { const px = tx - Math.cos(A.rot) * L * i / 4, py = ty - Math.sin(A.rot) * L * i / 4;
-      if (Math.hypot(x - px, y - py) < 52) { say(''); setPhase('swat'); show(2, 0.08); R.arm.x = 0.75; R.arm.v = 0; R.arm.t = -0.06; setTimeout(() => R.arm.t = 0, 160);
+      if (Math.hypot(x - px, y - py) < 52 * TF) { say(''); setPhase('swat'); show(2, 0.08); R.arm.x = 0.75; R.arm.v = 0; R.arm.t = -0.06; setTimeout(() => R.arm.t = 0, 160);
         st.swoosh = { life: 0 }; return; } }
   }
   const g = poseScr(HEAD_G[st.to] ? [HEAD_G[st.to][0], HEAD_G[st.to][1] - 100] : [390, 270]), b = poseScr([HEAD_B[0], HEAD_B[1] - 80]);
@@ -365,6 +366,9 @@ function tap(x, y) {
   spawnSparks(x, y, 8, '255,220,170');
 }
 addEventListener('pointerdown', e => tap(e.clientX, e.clientY));
+// taps the book passes on (a phone browser can send a touch to the book instead of to this page), and touch for browsers without pointer events
+addEventListener('message', e => { const m = e.data || {}; if (m.scene === 'tap') tap(m.x, m.y, performance.now() / 1000); });
+if (!window.PointerEvent) addEventListener('touchstart', e => { const t = e.changedTouches[0]; tap(t.clientX, t.clientY, performance.now() / 1000); }, { passive: true });
 addEventListener('resize', resize);
 
 // ---------------- draw ----------------

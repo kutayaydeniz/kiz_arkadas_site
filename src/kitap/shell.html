@@ -208,6 +208,11 @@ function startAudio() {
   if (!actx || started) return; started = true; actx.resume(); snd.classList.add('on'); music(Math.max(0, wantSeg));
 }
 snd.addEventListener('pointerdown', e => e.stopPropagation());
+// iPhone Safari can keep sending touches to this page after a chapter's frame appears; pass them on to the chapter
+document.addEventListener('pointerdown', e => {
+  if (!cur || (e.target.closest && e.target.closest('#cover, #snd'))) return;
+  cur.contentWindow.postMessage({ scene: 'tap', x: e.clientX, y: e.clientY }, '*');
+});
 snd.addEventListener('click', e => { e.stopPropagation(); muted = !muted; snd.classList.toggle('muted', muted);
   snd.setAttribute('aria-label', muted ? 'Müziği aç' : 'Müziği kapat');
   const t = actx.currentTime; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t); master.gain.linearRampToValueAtTime(muted ? 0 : 1, t + 0.6); });

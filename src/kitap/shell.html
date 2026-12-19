@@ -76,6 +76,14 @@
   #snd{position:fixed;z-index:8;top:max(12px,env(safe-area-inset-top));right:12px;width:38px;height:38px;border-radius:50%;border:0;padding:0;cursor:pointer;
     background:rgba(255,246,240,.28);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 0 0 1px rgba(255,255,255,.35);display:none}
   #snd.on{display:block}
+  /* once she has written in the wish book, it can be opened again straight from the cover */
+  #defter{position:fixed;z-index:8;right:14px;bottom:calc(max(26px,env(safe-area-inset-bottom)) + 44px);display:none;align-items:center;gap:7px;
+    padding:9px 16px 10px 13px;border:0;border-radius:999px;cursor:pointer;color:#fff8f0;font:italic 600 17px/1 'Cormorant Garamond',Georgia,serif;
+    background:rgba(120,40,60,.38);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+    box-shadow:0 0 0 1px rgba(255,226,190,.5),0 4px 22px rgba(255,190,140,.35);text-shadow:0 1px 6px rgba(90,20,40,.6);
+    opacity:0;transform:translateY(8px);transition:opacity 1.4s ease,transform 1.4s ease}
+  #defter.on{display:flex} #defter.show{opacity:1;transform:none}
+  #defter b{font-weight:400;color:#ffd9a8;animation:pulse 2.8s ease-in-out infinite}
   #snd svg{width:20px;height:20px;display:block;margin:auto}
   #snd .x{display:none} #snd.muted .x{display:inline} #snd.muted .wave{display:none}
   #snd:focus-visible{outline:2px solid #fff;outline-offset:2px}
@@ -112,6 +120,7 @@
 </div>
 <button id="snd" aria-label="Müziği kapat"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
   <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="#fff" fill-opacity=".9"/><path class="wave" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+<button id="defter" aria-label="Dilek defterini aç"><b>✦</b>Defteri aç</button>
 <canvas id="veil"></canvas>
 <script type="text/plain" id="s1">__S1__</script>
 <script type="text/plain" id="s2">__S2__</script>
@@ -222,7 +231,7 @@ for (const ev of ['touchend', 'click', 'pointerup', 'keydown']) addEventListener
 snd.addEventListener('pointerdown', e => e.stopPropagation());
 // iPhone Safari can keep sending touches to this page after a chapter's frame appears; pass them on to the chapter
 document.addEventListener('pointerdown', e => {
-  if (!cur || (e.target.closest && e.target.closest('#cover, #snd'))) return;
+  if (!cur || (e.target.closest && e.target.closest('#cover, #snd, #defter'))) return;
   cur.contentWindow.postMessage({ scene: 'tap', x: e.clientX, y: e.clientY }, '*');
 });
 snd.addEventListener('click', e => { e.stopPropagation(); muted = !muted; snd.classList.toggle('muted', muted);
@@ -393,7 +402,7 @@ cover.addEventListener('pointerdown', async () => {
     clearTimeout(readyTimer); pL.classList.remove('ink'); pR.classList.remove('ink'); void pL.offsetWidth;
     const d = ink(0.12); stage = 'hurry'; readyTimer = setTimeout(readyToLeave, d * 1000);
   } else if (stage === 'read') {
-    stage = 'leaving'; hintC.classList.remove('on');
+    stage = 'leaving'; hintC.classList.remove('on'); defter.classList.remove('show');
     if (!firstReady) { hintC.textContent = 'sayfalar hazırlanıyor…'; hintC.classList.add('on'); }
     cur = await firstFrame; hintC.classList.remove('on');
     for (const c of [...LL.flat(), ...LR.flat()]) c.style.transitionDelay = (Math.random() * 0.9).toFixed(2) + 's';
@@ -401,6 +410,21 @@ cover.addEventListener('pointerdown', async () => {
     setTimeout(() => { idx = 0; cur.contentWindow.postMessage({ scene: 'start' }, '*'); cur.focus(); }, 1700);
     setTimeout(() => { skyOn = false; cover.style.display = 'none'; }, 4400);
   }
+});
+// ---- the wish book again: after she has written once, a button on the cover takes her straight to it ----
+const defter = document.getElementById('defter');
+let wrote = false; try { wrote = !!localStorage.getItem('dilek-yazildi'); } catch (e) {}
+if (wrote) { defter.classList.add('on'); setTimeout(() => defter.classList.add('show'), 1600); }
+defter.addEventListener('pointerdown', e => e.stopPropagation());
+defter.addEventListener('click', async e => {
+  e.stopPropagation(); if (stage === 'leaving' || idx >= 0) return;
+  startAudio(); stage = 'leaving'; clearTimeout(readyTimer); hintC.classList.remove('on'); defter.classList.remove('show');
+  veilMode = 1; music(5); const t0 = performance.now();
+  const first = await firstFrame; first.remove();
+  const f = await load(4);
+  const wait = 1500 - (performance.now() - t0); if (wait > 0) await new Promise(r => setTimeout(r, wait));
+  skyOn = false; cover.style.display = 'none'; defter.classList.remove('on');
+  cur = f; idx = 4; f.contentWindow.postMessage({ scene: 'start', mode: 'defter' }, '*'); f.focus(); veilMode = 2;
 });
 window.dbg = { get idx() { return idx; }, get cur() { return cur; }, turn, get stage() { return stage; }, get music() { return { started, seg: loopNow && loopNow.i, buf: !!buf, state: actx && actx.state }; } };
 </script>

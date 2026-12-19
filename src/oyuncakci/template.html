@@ -265,6 +265,11 @@ function begin() {
   setTimeout(() => card.classList.add('on'), 400); setTimeout(() => card.classList.remove('on'), 5000);
   setTimeout(() => { const d = typeText(TXT.intro); setTimeout(() => { st.phase = 'play'; say('Parlayan oyuncağa dokun ✦'); }, d + 600); }, 5600);
 }
+// opened again from the cover: the shop is already awake and the book already open at her pages
+function beginDefter() {
+  st.k = ORDER.length; st.phase = 'pages'; st.dim = st.dimT = 0.24; book.again = true; book.show = 0; book.page = 0;
+  play('loop11', { loop: true, at: 3.2 }); vid('end'); vid('rest'); SFX.page();
+}
 function wake() {
   const name = ORDER[st.k]; st.k++; st.busy = true; st.phase = 'waking';
   const [x, y] = T[name]; burst(x, y, 26, '255,226,160', 46); rings.push({ x: x * 2, y: y * 2, r0: 4, r1: T[name][2] * 2.4, life: 0, max: 0.7 });
@@ -369,7 +374,8 @@ function showFinal() {
 function sendWishes() {
   if (!book.text[0].trim() && !book.text[1].trim()) { say('Önce birkaç satır yaz ✦'); setTimeout(() => say(''), 2600); return; }
   ta.blur(); book.sent = true; st.phase = 'sealing'; SFX.seal(); save();
-  const body = JSON.stringify({ dilekler: book.text[0], yazmak: book.text[1], zaman: new Date().toISOString() });
+  try { localStorage.setItem('dilek-yazildi', '1'); } catch (e) {}
+  const body = JSON.stringify({ dilekler: book.text[0], yazmak: book.text[1], zaman: new Date().toISOString(), tekrar: !!book.again });
   const go = (n) => fetch(ORIGIN + '/api/dilek', { method: 'POST', headers: { 'content-type': 'application/json' }, body, keepalive: true })
     .then(r => { if (!r.ok) throw 0; localStorage.setItem('dilek-gonderildi', '1'); }).catch(() => { if (n < 4) setTimeout(() => go(n + 1), 4000 * (n + 1)); });
   go(0);
@@ -477,7 +483,7 @@ window.dbg = { st, book, T, toDot, get cur() { return curV && curV.src; }, get m
 const first = vid('loop0');
 function ready() {
   if (parent !== window) {
-    addEventListener('message', e => { if ((e.data || {}).scene === 'start' && !window.STARTED) { window.STARTED = 1; requestAnimationFrame(frame); begin(); } });
+    addEventListener('message', e => { const m = e.data || {}; if (m.scene === 'start' && !window.STARTED) { window.STARTED = 1; requestAnimationFrame(frame); m.mode === 'defter' ? beginDefter() : begin(); } });
     parent.postMessage({ scene: 'ready' }, '*');
   } else { window.STARTED = 1; requestAnimationFrame(frame); begin(); }
 }

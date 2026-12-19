@@ -42,6 +42,16 @@
   #bubble:after{content:"";position:absolute;left:var(--tail,50%);bottom:-9px;width:16px;height:16px;background:rgba(250,232,206,.96);transform:rotate(45deg);
     box-shadow:3px 3px 6px rgba(20,8,30,.15),inset -1px -1px 0 rgba(147,74,41,.2)}
   #bubble i{font-style:normal;opacity:0;animation:cur .9s steps(2) infinite}
+  @media (max-width: 600px) {
+    #page{top:calc(max(12px,env(safe-area-inset-top)) + 44px);box-sizing:border-box;width:92vw;padding:10px 14px}
+    #page .b{font-size:clamp(16px,4.6vw,19px);line-height:1.25}
+    #hint{font-size:16px;padding:0 8px;bottom:max(8px,env(safe-area-inset-bottom));text-shadow:0 1px 4px #170e19,0 0 8px #170e19}
+  }
+  @media (orientation:landscape) and (max-height:500px) {
+    #page{left:16vw;top:3vh;width:28vw;box-sizing:border-box;padding:8px 10px}
+    #page .b{font-size:15px;line-height:1.15}
+    #hint{bottom:6px}
+  }
 </style>
 </head>
 <body>

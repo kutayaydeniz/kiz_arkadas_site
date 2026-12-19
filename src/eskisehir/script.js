@@ -40,14 +40,20 @@ function resize() {
   for (const c of [cv, fx]) { c.width = Math.round(W * DPR); c.height = Math.round(H * DPR); }
   gl.viewport(0, 0, cv.width, cv.height);
   S0 = Math.max(H / BGH, W / BGW);
+  if (zoomForView) {
+    R.zoom.x = R.zoom.t = zoomForView();
+    R.zoom.v = 0;
+  }
 }
-const Zc = () => clamp(Math.min(W / S0 / 520, H / S0 / 420), 1, 2.4);       // close on the two of them
+// Use the snow extension below the painting to fit both actors on narrow displays.
+let zoomForView;
+const Zc = () => clamp(Math.min(W / S0 / (W < H ? 540 : 520), H / S0 / 420), H / S0 / 1340, 2.4);       // close on the two of them
 const Zb = () => clamp(Math.min(W / S0 / 300, H / S0 / 210), 1, 3);         // close on the booth
 function placeCam() { S = S0 * R.zoom.x; const vw = W / S, vh = H / S;
   CL = clamp(R.cx.x - vw / 2, 0, Math.max(0, BGW - vw)); CT = clamp(R.cy.x - vh / 2, 0, Math.max(0, BGH - vh)); }
-function shot(cx, cy, z) { R.cx.t = cx; R.cy.t = cy; R.zoom.t = z; }
-const coupleShot = (z = 1, x) => shot(x === undefined ? (HER_X + HIM_X) / 2 : x, GROUND - 150, Zc() * z);
-const boothShot = () => shot(MAN_AT[0] + 10, MAN_AT[1] - 30, Zb());
+function shot(cx, cy, z) { R.cx.t = cx; R.cy.t = cy; zoomForView = z; R.zoom.t = z(); }
+const coupleShot = (z = 1, x) => shot(x === undefined ? (HER_X + HIM_X) / 2 : x, GROUND - 150, () => Math.max(H / S0 / 1340, Zc() * z));
+const boothShot = () => shot(MAN_AT[0] + 10, MAN_AT[1] - 30, Zb);
 // ---------------- GL helpers ----------------
 function shader(t, src) { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
 function program(vs, fs) { const p = gl.createProgram(); gl.attachShader(p, shader(gl.VERTEX_SHADER, vs)); gl.attachShader(p, shader(gl.FRAGMENT_SHADER, fs)); gl.bindAttribLocation(p, 0, 'aP'); gl.linkProgram(p);
@@ -117,7 +123,7 @@ const VS_BG = `attribute vec2 aP; uniform float uS, uCX, uOY; uniform vec2 uView
 void main(){ vec2 bg = aP * vec2(${BGW}.0, ${Math.round(BGH * 1.6)}.0); vPx = bg; vec2 s = vec2(bg.x * uS - uCX, bg.y * uS - uOY);
   gl_Position = vec4(s.x / uView.x * 2.0 - 1.0, 1.0 - s.y / uView.y * 2.0, 0.0, 1.0); }`;
 const FS_BG = `precision highp float;
-uniform sampler2D uPlate, uGround; uniform float uT, uFlash, uPar;
+uniform sampler2D uPlate, uGround; uniform float uT, uFlash, uPar, uS; uniform vec2 uView;
 varying vec2 vPx;
 ${NOISE}
 const vec2 SZ = vec2(${BGW}.0, ${BGH}.0);
@@ -125,7 +131,8 @@ void main(){
   vec2 px = vPx;
   // the sky drifts a little slower than the ground under their feet
   vec2 q = px; q.x -= uPar * ss(320.0, 240.0, px.y);
-  if (q.y > 1020.0) q.y = 2040.0 - q.y;        // below the painting: the snow, mirrored, carries on
+  // Only extend the foreground below the playable snow. Keep the steps continuous.
+  if (q.y > 850.0) q.y = 850.0 + (q.y - 850.0) * (SZ.y - 850.0) / (max(SZ.y, uView.y / uS) - 850.0);
   vec3 col = texture2D(uPlate, q / SZ).rgb;
   float lum = dot(col, vec3(0.3, 0.45, 0.25));
   // stars: small bright points much brighter than the sky around them; each one twinkles on its own
@@ -445,7 +452,7 @@ function tap(x, y) {
   if (st.canNext && parent !== window) { st.canNext = 0; say(''); parent.postMessage({ scene: 'next' }, '*'); return; }
   if (st.phase === 'aim') { const [bx, by] = toScr(st.ball.x, st.ball.y);
     if (Math.hypot(x - bx, y - by) < 70 || onHim(x, y)) { say(''); const b = st.ball; b.glow = 0; b.fly = 0; b.hit = 0; st.a10 = st.a1; st.a20 = st.a2; st.trail = [];
-      setPhase('throw'); coupleShot(1, (HER_X + HIM_X) / 2 - 15); return; } }
+      setPhase('throw'); coupleShot(1, (HER_X + HIM_X) / 2 + (W < H ? 15 : -15)); return; } }
   if (st.phase === 'revenge' && onHer(x, y)) { say(''); show(her, 'run', 0.12); show(him, 'catch', 0.35); him.lean.t = 0; st.runX0 = her.x; st.lastStep = -1; setPhase('run'); return; }
   if (st.phase !== 'run' && st.phase !== 'dip' && st.phase !== 'intro') {
     if (onHer(x, y)) { her.jump.kick(70); const [hx, hy] = ptScr(her, her.to, [520, 200]); spawnHearts(hx, hy, 3, false); return; }

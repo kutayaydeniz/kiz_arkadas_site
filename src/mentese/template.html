@@ -35,6 +35,16 @@
   #hint{position:fixed;left:0;right:0;bottom:max(22px,env(safe-area-inset-bottom));text-align:center;z-index:4;pointer-events:none;
     font:italic 500 17px 'Cormorant Garamond',Georgia,serif;color:#fff1de;text-shadow:0 1px 10px rgba(20,8,30,.9);opacity:0;transition:opacity .8s}
   #hint.on{opacity:.95}
+  @media (max-width: 600px) {
+    #page{top:calc(max(12px,env(safe-area-inset-top)) + 44px);box-sizing:border-box;width:92vw;padding:10px 14px}
+    #page .b{font-size:clamp(16px,4.6vw,19px);line-height:1.25}
+    #hint{font-size:16px;padding:0 8px;bottom:max(8px,env(safe-area-inset-bottom));text-shadow:0 1px 4px #170e19,0 0 8px #170e19}
+  }
+  @media (orientation:landscape) and (max-height:500px) {
+    #page{left:16vw;top:3vh;width:28vw;box-sizing:border-box;padding:8px 10px}
+    #page .b{font-size:15px;line-height:1.15}
+    #hint{bottom:6px}
+  }
 </style>
 </head>
 <body>
@@ -83,7 +93,8 @@ function resize() {
   DPR = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight;
   for (const c of [cv, fx]) { c.width = Math.round(W * DPR); c.height = Math.round(H * DPR); }
   gl.viewport(0, 0, cv.width, cv.height);
-  S = Math.max(H / BGH, W / (BGW * 0.92)); camMaxX = Math.max(0, BGW * S - W); OY = Math.max(0, BGH * S - H) * 0.6;
+  S = Math.max(H / BGH, W / (BGW * 0.92)); camMaxX = Math.max(0, BGW * S - W); const spare = Math.max(0, BGH * S - H);
+  OY = Math.min(spare, Math.max(spare * 0.6, (GROUND + 42) * S - H));
 }
 // ---------------- GL helpers ----------------
 function shader(t, src) { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
@@ -245,7 +256,12 @@ function xf(who) {     // screen transform of a character
   const bx = who === 'her' ? st.herBX : R.himX.x;
   return { x: bx * S - camX(), y: GROUND * S - OY, sc: CS * S };
 }
-function camX() { return clamp(R.cam.x * S - W / 2, 0, camMaxX); }
+function camX() {
+  // On phones pan farther during the toss and prize pickup, using the same spring on the return.
+  const pan = clamp((R.cam.x - 640) / (860 - 640));
+  const extra = Math.max(0, CUP[0] - 860 - W / S * 0.23);
+  return clamp((R.cam.x + pan * extra) * S - W / 2, 0, camMaxX);
+}
 function posePt(who, p, layerRot, piv, fs = 1) {   // pose-space point -> screen
   const fsy = y => { const d = piv[1] - y; return piv[1] - (d < 145 ? d * fs : 145 * fs + (d - 145)); };
   let q = piv ? rot2([p[0], fsy(p[1])], piv, layerRot) : p;

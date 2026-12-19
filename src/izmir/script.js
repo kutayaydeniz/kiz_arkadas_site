@@ -188,6 +188,8 @@ function setPhase(p) { st.phase = p; st.pt = 0; }
 function show(pose, dur) { st.from = st.to; st.to = pose; st.mix = 0; st.mixDur = dur; }
 
 // ---------------- coordinates ----------------
+// Keep room for the arrow shaft left of the couple. Drawing and touch tests share its length.
+function arrowLength() { return Math.min(205, W / S * 0.26); }
 function camX() { return clamp(R.cam.x * S - W / 2, 0, camMaxX) + R.shake.x; }
 function camCenterBg() { return (camX() + W / 2) / S; }
 function toScr(bx, by) { return [bx * S - camX(), by * S - OY]; }
@@ -210,7 +212,7 @@ function spawnSparks(x, y, n, col, sp = 140) { for (let i = 0; i < n; i++) { con
 
 function drawArrow(g, A, t) {   // the painted arrow, drawn by its tip; ghosts behind it while it is fast
   // in flight it is held by its tip; once knocked away it turns about its middle, like a real arrow
-  const z = A.z || 1, L = 205 * S * z, sc = L / 1662, [x, y] = toScr(A.x, A.y), ox = A.free ? 831 : 1649;
+  const z = A.z || 1, L = arrowLength() * S * z, sc = L / 1662, [x, y] = toScr(A.x, A.y), ox = A.free ? 831 : 1649;
   const draw = (gx, gy, al) => { g.save(); g.globalAlpha = al; g.translate(gx, gy); g.rotate(A.rot); g.fillStyle = 'rgba(255,226,180,1)'; g.fillRect(-ox * sc, -6 * sc, 1662 * sc, 12 * sc); g.restore(); };   // speed ghosts
   if (A.glow > 0.01) {
     const k = (t * 0.85) % 1; g.strokeStyle = `rgba(255,228,170,${0.6 * A.glow * (1 - k)})`; g.lineWidth = 1.6;
@@ -292,13 +294,14 @@ function update(t, dt) {
   switch (st.phase) {
     case 'intro':     // we open on the flag, then the camera finds the two of them
       if (p > 0.5 && !st.cardOn) { st.cardOn = 1; card.classList.add('on'); }
-      if (p > 2.4) { R.cam.t = 860; R.tilt.t = 1; }
+      if (p > 2.4) { R.cam.t = W < H ? COUPLE_X : 860; R.tilt.t = 1; }
       if (p > 4.8) { card.classList.remove('on'); typeText('I · RÜZGÂR', TXT[0]); setPhase('wind'); }
       break;
     case 'wind':
       if (p > 6.5) { setPhase('arrow'); st.arrow = arrowStart(); R.cam.t = 800; gust(0.9); }
       break;
     case 'arrow': {   // slow motion: it races in, then nearly stops, a hand's width from them
+      R.cam.t = Math.min(800, st.arrow.tx - 72 - arrowLength() + W / S * 0.46);
       const A = st.arrow, e = 1 - Math.pow(1 - clamp(p / 1.7), 3);
       const back = 62 + 10 * Math.sin(t * 1.4) - Math.min(14, Math.max(0, p - 1.7) * 1.2);
       const sx = A.tx - A.dir[0] * (back + (1 - e) * 900), sy = A.ty - A.dir[1] * (back + (1 - e) * 900);
@@ -312,7 +315,7 @@ function update(t, dt) {
       if (!A.hit) {        // the last few centimetres, fast again; the palm meets the tip
         const pb = palmBg(); A.x = lerp(A.x, pb[0] - A.dir[0] * 6, clamp(dt * 22)); A.y = lerp(A.y, pb[1] - A.dir[1] * 6, clamp(dt * 22));
         if (p > 0.11) { A.hit = 1; A.glow = 0; st.slow = 0; A.free = 1; A.ht = 0;
-          A.x -= Math.cos(A.rot) * 102; A.y -= Math.sin(A.rot) * 102;       // from now on (x, y) is the arrow's middle
+          A.x -= Math.cos(A.rot) * arrowLength() / 2; A.y -= Math.sin(A.rot) * arrowLength() / 2;       // from now on (x, y) is the arrow's middle
           A.x0 = A.x; A.y0 = A.y; A.rot0 = A.rot;
           const [x, y] = toScr(pb[0], pb[1]); spawnSparks(x, y, 26, '255,232,180', 220); spawnSparks(x, y, 10, '255,255,255', 120);
           rings.push({ x, y, r0: 6, r1: 70, fl: 1, life: 0, max: 0.45, w: 4, a: 0.9, col: '255,236,200' });
@@ -333,7 +336,7 @@ function update(t, dt) {
           for (let i = 0; i < 12; i++) sparks.push({ x, y, vx: rnd(-35, 35), vy: rnd(-110, -40), life: 0, max: rnd(0.4, 0.8), s: rnd(0.8, 1.6), col: '255,240,220' }); }
         if (u >= 1) A.a = clamp(A.a - dt * 6);
       }
-      if (p > 2.4) { setPhase('line'); show(3, 0.5); R.cam.t = 860; }
+      if (p > 2.4) { setPhase('line'); show(3, 0.5); R.cam.t = W < H ? COUPLE_X : 860; }
       break; }
     case 'line':
       if (p > 0.9 && !st.bubble) { st.bubble = 1; sayLine(LINE); }
@@ -348,7 +351,7 @@ function tap(x, y) {
   if (st.canNext && parent !== window) { st.canNext = 0; say(''); parent.postMessage({ scene: 'next' }, '*'); return; }
   if (st.phase === 'intro') return;
   if (st.phase === 'arrow' && st.arrow) {
-    const A = st.arrow, L = 205 * S, [tx, ty] = toScr(A.x, A.y);
+    const A = st.arrow, L = arrowLength() * S, [tx, ty] = toScr(A.x, A.y);
     for (let i = 0; i <= 4; i++) { const px = tx - Math.cos(A.rot) * L * i / 4, py = ty - Math.sin(A.rot) * L * i / 4;
       if (Math.hypot(x - px, y - py) < 52) { say(''); setPhase('swat'); show(2, 0.08); R.arm.x = 0.75; R.arm.v = 0; R.arm.t = -0.06; setTimeout(() => R.arm.t = 0, 160);
         st.swoosh = { life: 0 }; return; } }
@@ -377,7 +380,7 @@ function drawPose(n, alpha, t) {
 }
 function drawArrowGL() {
   const A = st.arrow; if (!A || A.a < 0.01) return;
-  const z = A.z || 1, L = 205 * S * z, [x, y] = toScr(A.x, A.y), u = P.spr.u, T = TEX.arrow;
+  const z = A.z || 1, L = arrowLength() * S * z, [x, y] = toScr(A.x, A.y), u = P.spr.u, T = TEX.arrow;
   gl.useProgram(P.spr.p); bindGrid(M.quad); gl.uniform2f(u.uView, W, H); gl.uniform1i(u.uTex, T.unit);
   gl.uniform2f(u.uPos, x, y); gl.uniform2f(u.uSize, L, L * 192 / 1662); gl.uniform2f(u.uAnchor, A.free ? 0.5 : 1649 / 1662, 0.5); gl.uniform1f(u.uRot, A.rot);
   gl.uniform1f(u.uAlpha, A.a); gl.uniform1f(u.uWarm, 1 - z);

@@ -619,10 +619,8 @@ function lightLantern(now) {
 function startFireflies() {
   st.phase = 'fireflies'; flyT = 0; takeSnapshot();
   veil.style.transition = 'opacity .25s'; veil.style.opacity = 1;
-  setTimeout(() => { document.getElementById('cardK').textContent = 'BÖLÜM V'; document.getElementById('cardT').textContent = 'Çiçek';
-    document.getElementById('cardS').textContent = 'devam edecek…'; card.classList.add('on'); }, 1600);
-  if (parent !== window) return;    // in the book this is the last chapter for now: the card stays
-  setTimeout(() => { card.classList.remove('on'); }, 4600);
+  // in the book the fireflies carry her on to the last chapter, the toy shop
+  if (parent !== window) { setTimeout(() => parent.postMessage({ scene: 'next' }, '*'), 1900); return; }
   setTimeout(() => { // this demo returns to Fethiye: reset the walk
     st.wx = -260; st.cam = 0; st.walking = true; st.stride = 1; st.dusk = 0; st.sunY = 528; st.t0 = performance.now() / 1000; SP.lamp.t = 0; SP.lamp.x = 0;
     st.phase = 'intro'; started = false; veil.style.transition = 'opacity 2.6s'; veil.style.opacity = 0;

@@ -8,7 +8,8 @@ Her bölüm tek bir HTML dosyası olarak üretilir; resimler dosyanın içine g�
 | `izmir/` | II · İzmir (Çeşme Kalesi) |
 | `eskisehir/` | III · Eskişehir (karlı gece) |
 | `fethiye/` | IV · Fethiye |
-| `kitap/` | Bölümleri sırayla açan kitap kabuğu |
+| `kitap/` | Açılış kitabı ve bölümleri sırayla açan kabuk |
+| `muzik/` | "Kaldığımız Sayfa": her bölüm şarkının kendi 19.2 sn'lik parçasını döngüyle çalar |
 
 Derleme (her klasörde `out/` içindeki resimler kullanılır):
 

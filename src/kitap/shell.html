@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#1b1030">
+<title>Bizim Kitabımız</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,500&display=swap" rel="stylesheet">
+<style>
+  html,body{margin:0;height:100%;background:#120a1c;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+  iframe{position:fixed;inset:0;width:100%;height:100%;border:0;display:block;background:#120a1c}
+  #veil{position:fixed;inset:0;z-index:5;pointer-events:none;width:100%;height:100%}
+  #cover{position:fixed;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff1de;cursor:pointer;
+    background:radial-gradient(ellipse 90% 70% at 50% 45%,#3a1d3c 0%,#1d0f26 60%,#120a1c 100%);transition:opacity 1.4s ease}
+  #cover.off{opacity:0;pointer-events:none}
+  #cover .k{font:600 12px/1 'Cormorant Garamond',Georgia,serif;letter-spacing:.6em;text-indent:.6em;opacity:.8}
+  #cover .t{font:italic 500 50px/1.05 'Cormorant Garamond',Georgia,serif;margin:14px 0 10px;text-shadow:0 0 30px rgba(255,190,120,.35)}
+  #cover .o{width:170px;height:1px;margin:0 auto;background:linear-gradient(90deg,transparent,#ffe2b8,transparent)}
+  #cover .s{font:italic 400 18px/1.4 'Cormorant Garamond',Georgia,serif;margin-top:12px;opacity:.85}
+  #cover .go{position:absolute;bottom:max(34px,env(safe-area-inset-bottom));font:italic 500 17px 'Cormorant Garamond',Georgia,serif;opacity:.9;animation:pulse 2.4s ease-in-out infinite}
+  #cover .wait{opacity:.5;animation:none}
+  @keyframes pulse{50%{opacity:.45}}
+</style>
+</head>
+<body>
+<div id="cover"><div class="k">EN UZUN GECE · 21 ARALIK</div><div class="t">Bizim Kitabımız</div><div class="o"></div><div class="s">üç yılın sayfaları</div><div class="go wait" id="go">sayfalar hazırlanıyor…</div></div>
+<canvas id="veil"></canvas>
+<script type="text/plain" id="s1">__S1__</script>
+<script type="text/plain" id="s2">__S2__</script>
+<script type="text/plain" id="s3">__S3__</script>
+<script type="text/plain" id="s4">__S4__</script>
+<script>
+// each chapter is its own page; the book loads one at a time and turns to the next with a veil of light
+const SCENES = ['s1', 's2', 's3', 's4'];
+const urls = SCENES.map(id => { const b = atob(document.getElementById(id).textContent.trim()); const u8 = new Uint8Array(b.length);
+  for (let i = 0; i < b.length; i++) u8[i] = b.charCodeAt(i); document.getElementById(id).remove(); return URL.createObjectURL(new Blob([u8], { type: 'text/html' })); });
+const cover = document.getElementById('cover'), go = document.getElementById('go');
+const cv = document.getElementById('veil'), g = cv.getContext('2d');
+let W, H, DPR; function resize() { DPR = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; } resize(); addEventListener('resize', resize);
+let cur = null, idx = -1, waiting = null;
+function load(i) {     // the next chapter loads under the veil; it is shown once its pictures are ready
+  const f = document.createElement('iframe'); f.src = urls[i]; f.allow = 'accelerometer; gyroscope'; f.style.visibility = 'hidden';
+  document.body.insertBefore(f, cv); return new Promise(res => { waiting = () => { f.style.visibility = 'visible'; res(f); }; });
+}
+addEventListener('message', e => {
+  const m = e.data || {};
+  if (m.scene === 'ready' && waiting) { const w = waiting; waiting = null; w(); }
+  if (m.scene === 'next') turn();
+});
+// the veil: warm lights rise and gather into a glow, then fade on the new page
+const motes = []; let veilA = 0, veilT = 0, veilMode = 0;
+function spawn(n) { for (let i = 0; i < n; i++) motes.push({ x: Math.random() * W, y: H * (0.55 + Math.random() * 0.5), v: 40 + Math.random() * 120, r: 1 + Math.random() * 2.6, ph: Math.random() * 6.28, life: 0, max: 2 + Math.random() * 2 }); }
+let last = 0;
+function frame(ms) {
+  const t = ms / 1000, dt = Math.min(0.05, last ? t - last : 0.016); last = t;
+  if (veilMode === 1) { veilA = Math.min(1, veilA + dt / 1.5); if (Math.random() < 0.9) spawn(4); }
+  if (veilMode === 2) veilA = Math.max(0, veilA - dt / 1.6);
+  g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, H);
+  if (veilA > 0.001) {
+    const gr = g.createRadialGradient(W / 2, H * 0.42, 0, W / 2, H * 0.42, Math.max(W, H) * (0.25 + veilA * 0.9));
+    gr.addColorStop(0, `rgba(255,236,200,${veilA})`); gr.addColorStop(0.5, `rgba(255,190,130,${veilA * 0.95})`); gr.addColorStop(1, `rgba(120,60,90,${veilA * veilA})`);
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  }
+  g.globalCompositeOperation = 'lighter';
+  for (let i = motes.length - 1; i >= 0; i--) { const m = motes[i]; m.life += dt; if (m.life > m.max) { motes.splice(i, 1); continue; }
+    m.y -= m.v * dt; m.x += Math.sin(t * 1.5 + m.ph) * 20 * dt; const a = Math.sin(Math.PI * m.life / m.max);
+    const gr = g.createRadialGradient(m.x, m.y, 0, m.x, m.y, m.r * 6); gr.addColorStop(0, `rgba(255,226,170,${0.9 * a})`); gr.addColorStop(1, 'rgba(255,180,110,0)');
+    g.fillStyle = gr; g.fillRect(m.x - m.r * 6, m.y - m.r * 6, m.r * 12, m.r * 12); }
+  g.globalCompositeOperation = 'source-over';
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+async function turn() {
+  if (idx + 1 >= urls.length) return;
+  veilMode = 1; const t0 = performance.now();
+  const f = await load(idx + 1);
+  const wait = 1500 - (performance.now() - t0); if (wait > 0) await new Promise(r => setTimeout(r, wait));
+  if (cur) cur.remove(); cur = f; idx++;
+  f.contentWindow.postMessage({ scene: 'start' }, '*'); f.focus(); veilMode = 2;
+}
+// the cover: the first chapter loads behind it
+let firstReady = false; const firstFrame = load(0).then(f => { firstReady = true; go.textContent = 'başlamak için dokun ✦'; go.classList.remove('wait'); return f; });
+cover.addEventListener('pointerdown', async () => {
+  if (!firstReady || idx >= 0) return;
+  cur = await firstFrame; idx = 0; cover.classList.add('off'); cur.contentWindow.postMessage({ scene: 'start' }, '*');
+});
+window.dbg = { get idx() { return idx; }, get cur() { return cur; }, turn };
+</script>
+</body>
+</html>

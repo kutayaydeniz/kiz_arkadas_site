@@ -1,0 +1,9 @@
+{
+  // Cloudflare Workers: serve the files in ./public as a static site
+  "name": "kiz-arkadas-site",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public",
+    "not_found_handling": "single-page-application"
+  }
+}

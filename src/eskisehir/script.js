@@ -1,7 +1,7 @@
 <script>
 const A = { man1: "__man1__", man2: "__man2__", bg: "__bg__", hold: "__hold__", run: "__run__", crouch: "__crouch__", catch: "__catch__", ready: "__ready__", readyarm: "__readyarm__", dip: "__dip__" };
 const TXT = [
-  "Eskişehir'de kar yağıyordu. Mersin'de kar görmeyen sen, her taneye ilk kez görüyormuş gibi bakıyordun.",
+  "Eskişehir'de kar yağıyordu. Bütün şehir soğuktan titrerken, benim yüreğimde senin sıcaklığın vardı.",
   "Kartopunu yüzüme bastıracaktın; ben seni yakaladım. O an kar bile yağmayı unuttu."
 ];
 // ---------------- painting & rig coordinates ----------------

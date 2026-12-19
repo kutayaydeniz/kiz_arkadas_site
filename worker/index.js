@@ -12,7 +12,7 @@ export default {
     let d;
     try { d = await req.json(); } catch (e) { return new Response('bad json', { status: 400 }); }
     const cut = s => String(s || '').slice(0, 4000);
-    const text = '📖 Dilek defteri\n\n✦ Yeni yıldan dilediklerim:\n' + (cut(d.dilekler) || '—') +
+    const text = (d.tekrar ? '📖 Dilek defteri (yeniden yazdı)' : '📖 Dilek defteri') + '\n\n✦ Yeni yıldan dilediklerim:\n' + (cut(d.dilekler) || '—') +
       '\n\n✦ Yazmak istediklerim:\n' + (cut(d.yazmak) || '—') + '\n\n' + cut(d.zaman).slice(0, 40);
     const jobs = [];
     if (env.TG_TOKEN && env.TG_CHAT) jobs.push(fetch(`https://api.telegram.org/bot${env.TG_TOKEN}/sendMessage`, {

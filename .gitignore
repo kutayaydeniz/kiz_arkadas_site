@@ -1,0 +1,5 @@
+src/*/*.html
+!src/*/template.html
+!src/*/head.html
+!src/kitap/shell.html
+__pycache__/

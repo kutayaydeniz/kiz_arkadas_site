@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#2e1d16">
+<title>Bölüm IV · Fethiye</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,500&display=swap" rel="stylesheet">
+<style>
+  html,body{margin:0;height:100%;background:#1a0f0c;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+  canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+  #vig{position:fixed;inset:0;pointer-events:none;z-index:3;
+    background:radial-gradient(ellipse 120% 85% at 55% 52%,rgba(0,0,0,0) 55%,rgba(30,12,8,.55) 100%)}
+  #grain{position:fixed;inset:-50%;pointer-events:none;z-index:3;opacity:.09;mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>");
+    animation:gr 1s steps(6) infinite}
+  @keyframes gr{0%{transform:translate(0,0)}20%{transform:translate(-3%,2%)}40%{transform:translate(2%,-3%)}60%{transform:translate(-2%,-1%)}80%{transform:translate(3%,3%)}100%{transform:translate(0,0)}}
+  .serif{font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif}
+  #card{position:fixed;left:0;right:0;top:13%;text-align:center;z-index:4;pointer-events:none;color:#fff1de;
+    text-shadow:0 2px 18px rgba(60,20,10,.55),0 0 2px rgba(60,20,10,.4);opacity:0;transition:opacity 1.6s ease}
+  #card .k{font:600 13px/1 'Cormorant Garamond',Georgia,serif;letter-spacing:.55em;text-indent:.55em;opacity:.9}
+  #card .t{font:italic 500 54px/1.05 'Cormorant Garamond',Georgia,serif;margin:10px 0 8px;letter-spacing:.02em}
+  #card .o{width:0;height:1px;margin:0 auto;background:linear-gradient(90deg,transparent,#ffe2b8,transparent);transition:width 2.2s ease .4s}
+  #card .s{font:italic 400 17px/1.3 'Cormorant Garamond',Georgia,serif;margin-top:10px;opacity:.85}
+  #card.on{opacity:1} #card.on .o{width:170px}
+  #page{position:fixed;left:50%;top:calc(max(14px,env(safe-area-inset-top)) + 4.5%);transform:translate(-50%,-10px);width:min(86vw,520px);z-index:4;
+    pointer-events:none;opacity:0;transition:opacity 1.2s ease,transform 1.2s ease;
+    padding:16px 20px 14px;border-radius:3px;color:#3a2318;
+    background:linear-gradient(180deg,rgba(255,244,226,.93),rgba(248,230,204,.93));
+    box-shadow:0 10px 40px rgba(40,14,6,.45),inset 0 0 0 1px rgba(147,74,41,.25),inset 0 0 30px rgba(194,100,51,.12)}
+  #page.on{opacity:1;transform:translate(-50%,0)}
+  #page .h{font:600 11px/1 'Cormorant Garamond',Georgia,serif;letter-spacing:.35em;color:#934a29;margin-bottom:8px}
+  #page .b{font:italic 400 19px/1.38 'Cormorant Garamond',Georgia,serif;min-height:3.9em}
+  #page .b i{font-style:normal;opacity:.0;animation:cur .9s steps(2) infinite}
+  @keyframes cur{50%{opacity:.7}}
+  #page .f{font:500 12px/1 'Cormorant Garamond',Georgia,serif;text-align:right;color:#934a29;opacity:.7;margin-top:6px}
+  #hint{position:fixed;left:0;right:0;bottom:max(22px,env(safe-area-inset-bottom));text-align:center;z-index:4;pointer-events:none;
+    font:italic 500 16px 'Cormorant Garamond',Georgia,serif;color:#fff1de;text-shadow:0 1px 10px rgba(60,20,10,.7);opacity:0;transition:opacity 1s}
+  #hint.on{opacity:.92}
+  #fx{z-index:2}
+  #veil{position:fixed;inset:0;z-index:2;pointer-events:none;background:#140b10;opacity:0}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="veil"></div>
+<canvas id="fx"></canvas>
+<div id="vig"></div><div id="grain"></div>
+<div id="card"><div class="k" id="cardK">BÖLÜM IV</div><div class="t" id="cardT">Fethiye</div><div class="o"></div><div class="s" id="cardS">denizin güneşi öptüğü yer</div></div>
+<div id="page"><div class="h">FETHİYE · GÜN BATIMI</div><div class="b" id="txt"></div><div class="f">— i —</div></div>
+<div id="hint"></div>
+<script>
+// ======================================================================
+//  assets (embedded at build time)
+// ======================================================================
+const A = { sky: "__L_sky__", sea: "__L_sea__", near: "__L_near__", char: "__char__", eyes: "__eyes__", branch: "__branch__" };
+const TEXT = "Güneş denize değmek üzereydi. Sen elimi tuttun; ben o an gökyüzünün değil, senin yüzünün renk değiştirdiğini izledim.";
+
+// painting coordinates (Fethiye background, 1536 x 1024)
+const BGW = 1536, BGH = 1024, HZ = 572, SUN_X = 869, SUN_R = 45;
+const SKY = [0, 0, 1536, 578], SEA = [0, 570, 1536, 230], NEAR = [0, 600, 1536, 424];
+const LANTERN = [1486, 712];
+// character painting coordinates (walking couple, 1086 x 1448, cropped to x 14..1063, y 0..1429)
+const CX0 = 14, CW = 1049, CHh = 1429;
+const FEET_Y = 1400, ANCHOR_X = 540;      // anchor (between the two) at ground level
+const FIG_BG = 255;                        // couple height in background pixels
+const CS = FIG_BG / 1390;                  // background px per character px
+const GROUND = 958;                        // background y of their feet
+const PAR_FAR = 0.6, PAR_FG = 1.35;        // parallax factors (near layer = 1)
+
+const TAU = Math.PI * 2;
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const sstep = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
+const lerp = (a, b, t) => a + (b - a) * t;
+const rnd = (a, b) => a + Math.random() * (b - a);
+
+// ======================================================================
+//  canvases
+// ======================================================================
+const cv = document.getElementById('gl');
+const gl = cv.getContext('webgl', { premultipliedAlpha: true, alpha: false, antialias: true });
+const fx = document.getElementById('fx'), g2 = fx.getContext('2d');
+let W = 0, H = 0, DPR = 1, S = 1, camMax = 0, OY = 0;
+function resize() {
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  W = innerWidth; H = innerHeight;
+  for (const c of [cv, fx]) { c.width = Math.round(W * DPR); c.height = Math.round(H * DPR); }
+  gl.viewport(0, 0, cv.width, cv.height);
+  S = Math.max(H / BGH, W / (BGW * 0.92));          // painting fills the height (portrait) or width (landscape)
+  camMax = Math.max(0, BGW * S - W);
+  OY = Math.max(0, BGH * S - H);                     // wide screens: crop the top of the sky, keep the ground
+}
+
+// ======================================================================
+//  WebGL helpers
+// ======================================================================
+function shader(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) + '\n' + src); return s; }
+function program(vs, fs) { const p = gl.createProgram(); gl.attachShader(p, shader(gl.VERTEX_SHADER, vs)); gl.attachShader(p, shader(gl.FRAGMENT_SHADER, fs));
+  gl.bindAttribLocation(p, 0, 'aP'); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < n; i++) { const nm = gl.getActiveUniform(p, i).name; u[nm] = gl.getUniformLocation(p, nm); }
+  return { p, u }; }
+function grid(nx, ny) {   // unit grid 0..1, as a VBO + IBO
+  const v = [], ix = [];
+  for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) v.push(i / nx, j / ny);
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; ix.push(a, b, c, b, d, c); }
+  const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
+  const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(ix), gl.STATIC_DRAW);
+  return { vb, ib, n: ix.length }; }
+function bindGrid(m) { gl.bindBuffer(gl.ARRAY_BUFFER, m.vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ib); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); }
+const TEX = {};
+function loadTex(name, unit) {
+  return new Promise(res => { const im = new Image(); im.onload = () => {
+    const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    TEX[name] = { t, unit, w: im.width, h: im.height, im }; res(); }; im.src = A[name]; });
+}
+
+// shared vertex shader for painted layers: a rectangle in painting pixels, shifted by the parallax camera
+const VS_LAYER = `
+attribute vec2 aP; uniform vec4 uRect; uniform float uS, uOff, uOY; uniform vec2 uView;
+varying vec2 vUV; varying vec2 vPx;
+void main(){
+  vec2 bg = uRect.xy + aP * uRect.zw; vUV = aP; vPx = bg;
+  vec2 s = vec2(bg.x * uS - uOff, bg.y * uS - uOY);
+  gl_Position = vec4(s.x / uView.x * 2.0 - 1.0, 1.0 - s.y / uView.y * 2.0, 0.0, 1.0);
+}`;
+const NOISE = `
+float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h21(i), h21(i + vec2(1,0)), f.x), mix(h21(i + vec2(0,1)), h21(i + vec2(1,1)), f.x), f.y); }
+float fbm(vec2 p){ float s = 0.0, a = 0.5; for (int i = 0; i < 4; i++){ s += a * vnoise(p); p = p * 2.03 + 17.1; a *= 0.5; } return s; }
+vec3 dusk(vec3 c, float d){ // evening grade: cooler, darker, a little violet
+  vec3 n = c * vec3(0.52, 0.44, 0.66) + vec3(0.025, 0.02, 0.06);
+  return mix(c, n, d); }
+`;
+
+// ---- sky: painted sky + drifting cloud wisps + sinking sun + god rays + swaying bougainvillea + stars at dusk
+const FS_SKY = `precision highp float;
+uniform sampler2D uTex; uniform float uT, uDusk, uSunY; uniform vec2 uStarShift;
+varying vec2 vUV; varying vec2 vPx;
+${NOISE}
+void main(){
+  vec2 px = vPx;
+  // bougainvillea in the top-left corner sways in the sea breeze
+  float bw = (1.0 - smoothstep(250.0, 390.0, px.x)) * (1.0 - smoothstep(210.0, 300.0, px.y));
+  float sway = sin(uT * 1.25 + px.y * 0.012) * 2.6 + sin(uT * 2.3 + px.x * 0.02) * 1.1;
+  vec2 d = vec2(sway * (0.3 + px.y / 260.0), sin(uT * 1.6 + px.x * 0.015) * 1.3) * bw;
+  // the painted sky breathes slowly (only high sky, keeps mountain edges still)
+  float hi = 1.0 - smoothstep(380.0, 470.0, px.y);
+  d.x += (fbm(vec2(px.y * 0.012, uT * 0.05)) - 0.5) * 6.0 * hi * (1.0 - bw);
+  vec4 c = texture2D(uTex, (px + d) / vec2(1536.0, 578.0));
+  vec3 col = c.rgb;
+  // drifting cloud wisps (thin, palette-coloured)
+  vec2 q = vec2(px.x * 0.0042 - uT * 0.010, px.y * 0.013);
+  float w = fbm(q + fbm(q * 1.7 + uT * 0.012));
+  float wisp = smoothstep(0.52, 0.78, w) * hi * (0.55 + 0.45 * sin(px.y * 0.05));
+  col = mix(col, vec3(1.0, 0.78, 0.58), wisp * 0.18 * (1.0 - uDusk * 0.7));
+  // the sun, sinking: a warm disc with a soft halo and slow rays
+  vec2 sp = vec2(${SUN_X}.0, uSunY);
+  float r = ${SUN_R}.0;
+  vec2 v = px - sp; float dist = length(v);
+  float disc = smoothstep(r + 1.5, r - 1.5, dist) * (1.0 - smoothstep(${HZ}.0 - 1.0, ${HZ}.0 + 1.0, px.y));
+  float core = 1.0 - smoothstep(0.0, r, dist);
+  vec3 sunC = mix(vec3(1.0, 0.62, 0.24), vec3(1.0, 0.93, 0.66), core * core);
+  sunC += (vnoise(px * 0.12 + uT * 0.3) - 0.5) * 0.05;
+  float up = smoothstep(${HZ}.0 + r * 0.9, ${HZ}.0 - r * 0.5, uSunY);   // 1 while the sun is up
+  col = mix(col, sunC, disc * up);
+  float halo = exp(-dist / (r * 1.25)) * 0.55 + exp(-dist / (r * 5.0)) * 0.30;
+  float ang = atan(v.y, v.x);
+  float rays = 0.5 + 0.5 * sin(ang * 19.0 + sin(ang * 5.0 + uT * 0.15) * 2.4 + uT * 0.05);
+  rays *= 0.5 + 0.5 * sin(ang * 7.0 - uT * 0.11);
+  rays *= exp(-dist / 330.0) * smoothstep(r, r * 2.6, dist) * smoothstep(${HZ}.0 + 4.0, ${HZ}.0 - 60.0, px.y);
+  col += vec3(1.0, 0.62, 0.32) * (halo * (0.35 + 0.65 * up) + rays * 0.22 * up) * (1.0 - uDusk * 0.75);
+  // dusk
+  float dz = uDusk * (0.6 + 0.4 * smoothstep(${HZ}.0, 0.0, px.y));
+  col = dusk(col, dz);
+  // first stars
+  vec2 cell = floor((px + uStarShift) / 7.0);
+  float st = step(0.993, h21(cell)) * (0.55 + 0.45 * sin(uT * (1.0 + 3.0 * h21(cell + 3.1)) + h21(cell) * 40.0));
+  vec2 f = fract((px + uStarShift) / 7.0) - 0.5; st *= smoothstep(0.32, 0.0, length(f));
+  col += vec3(1.0, 0.94, 0.85) * st * smoothstep(0.35, 0.95, uDusk) * smoothstep(${HZ}.0 - 120.0, 120.0, px.y) * (1.0 - bw);
+  gl_FragColor = vec4(col, 1.0);
+}`;
+
+// ---- sea: rolling distortion, glittering sun path, ripples from taps
+const FS_SEA = `precision highp float;
+uniform sampler2D uTex; uniform float uT, uDusk, uSunUp; uniform vec4 uRip; // x,y (painting px), age, strength
+varying vec2 vUV; varying vec2 vPx;
+${NOISE}
+void main(){
+  vec2 px = vPx;
+  float depth = clamp((px.y - ${HZ}.0) / 160.0, 0.0, 1.0);   // 0 at the horizon, 1 near the wall
+  vec2 d;
+  d.x = sin(px.y * 0.31 + uT * 1.4) * 1.1 * depth + sin(px.y * 0.11 - uT * 0.7 + px.x * 0.01) * 1.6 * depth;
+  d.y = sin(px.x * 0.035 + uT * 1.2 + px.y * 0.05) * 0.9 * depth;
+  // tap ripple: expanding ring pushes the water
+  vec2 rv = (px - uRip.xy) * vec2(1.0, 3.2); float rd = length(rv);
+  float ring = exp(-pow((rd - uRip.z * 140.0) / 14.0, 2.0)) * uRip.w * exp(-uRip.z * 1.4);
+  d += normalize(rv + 0.001) * ring * 5.0;
+  vec3 col = texture2D(uTex, (px + d - vec2(0.0, 570.0)) / vec2(1536.0, 230.0)).rgb;
+  // glitter on the sun path
+  float wdt = 24.0 + depth * 150.0;
+  float path = exp(-pow((px.x - ${SUN_X}.0) / wdt, 2.0));
+  float n = vnoise(vec2(px.x * 0.11 + sin(px.y * 0.4) * 2.0, px.y * 0.65 - uT * 1.7));
+  float n2 = vnoise(vec2(px.x * 0.23 - uT * 0.9, px.y * 1.1 + uT * 0.6));
+  float gl = pow(n * n2, 3.0) * 9.0;
+  col += vec3(1.0, 0.86, 0.55) * gl * (path * 0.9 + 0.06) * (0.25 + 0.75 * uSunUp) * (1.0 - uDusk * 0.8);
+  col += vec3(1.0, 0.8, 0.55) * ring * 0.35;
+  // horizon haze
+  col = mix(col, vec3(0.96, 0.62, 0.42), (1.0 - smoothstep(${HZ}.0, ${HZ}.0 + 28.0, px.y)) * 0.25 * (1.0 - uDusk));
+  col = dusk(col, uDusk * 0.95);
+  gl_FragColor = vec4(col, 1.0);
+}`;
+
+// ---- near: sea wall, promenade, potted plant (sways) and the lantern (flickers, glows, pools light)
+const FS_NEAR = `precision highp float;
+uniform sampler2D uTex; uniform float uT, uDusk, uLamp, uBeckon;
+varying vec2 vUV; varying vec2 vPx;
+${NOISE}
+void main(){
+  vec2 px = vPx;
+  float pw = (1.0 - smoothstep(110.0, 150.0, px.x)) * (1.0 - smoothstep(700.0, 765.0, px.y));
+  float k = (765.0 - px.y) / 165.0;
+  vec2 d = vec2(sin(uT * 1.7 + px.y * 0.03) * 2.4 + sin(uT * 3.1 + px.x * 0.05) * 0.8, sin(uT * 2.0 + px.x * 0.04) * 0.8) * pw * k;
+  vec4 c = texture2D(uTex, (px + d - vec2(0.0, 600.0)) / vec2(1536.0, 424.0));
+  vec3 col = c.rgb;                                   // premultiplied
+  col = dusk(col, uDusk * 0.9);
+  // lantern
+  vec2 L = vec2(${LANTERN[0]}.0, ${LANTERN[1]}.0);
+  float fl = 0.82 + 0.12 * vnoise(vec2(uT * 7.0, 0.0)) + 0.06 * sin(uT * 23.0);
+  float lamp = fl * (0.55 + 0.9 * uDusk + 0.7 * uLamp + 0.35 * uBeckon);
+  float dl = length((px - L) * vec2(1.0, 1.15));
+  vec3 glow = vec3(1.0, 0.66, 0.30) * (exp(-dl / 26.0) * 0.55 + exp(-dl / 95.0) * 0.22) * lamp;
+  // warm pool of light on the wall top and the floor in front of it
+  float pool = exp(-length((px - vec2(L.x - 10.0, 905.0)) * vec2(0.010, 0.03))) * 0.30 * lamp;
+  float wallLit = exp(-length((px - vec2(L.x, 760.0)) * vec2(0.012, 0.04))) * 0.30 * lamp;
+  col += (vec3(1.0, 0.6, 0.3) * (pool + wallLit)) * c.a;
+  col += glow * (1.0 - c.a * 0.35);
+  // warm sunlight grazing the wall top and floor, fading with dusk
+  float sunLit = exp(-pow((px.x - ${SUN_X}.0 * 1.0) / 420.0, 2.0)) * smoothstep(735.0, 728.0, abs(px.y - 2.0)) * 0.0;
+  gl_FragColor = vec4(col + sunLit, c.a);
+}`;
+
+// ---- characters: a painted cut-out driven like a puppet on a deforming mesh
+const VS_CHAR = `
+attribute vec2 aP;
+uniform vec2 uView; uniform vec3 uXf;          // screen x, y of the anchor, scale (css px per character px)
+uniform float uT, uWalk, uStride, uBob, uTiltG, uTiltB, uHair, uHeart, uBreathG, uBreathB, uLean, uShadow, uWind;
+varying vec2 vC; varying float vGround;
+float ss(float a, float b, float x){ x = clamp((x - a) / (b - a), 0.0, 1.0); return x * x * (3.0 - 2.0 * x); }
+vec2 rot(vec2 p, vec2 c, float a){ p -= c; float s = sin(a), k = cos(a); return c + vec2(k * p.x - s * p.y, s * p.x + k * p.y); }
+void main(){
+  vec2 o = vec2(${CX0}.0, 0.0) + aP * vec2(${CW}.0, ${CHh}.0);   // original painting coordinates
+  vec2 p = o;
+  float her = 1.0 - ss(505.0, 555.0, o.x + (o.y < 700.0 ? 0.0 : 0.0));
+  float him = 1.0 - her;
+  float ph = uWalk;                       // walk phase (radians)
+  float sw = sin(ph);
+  // ---- legs: scissor around the hips (stride closes a bit when standing)
+  // her: back leg (left) and front leg (right) under the skirt
+  float hLegs = her * ss(1000.0, 1120.0, o.y);
+  float hMid = 300.0 + (o.y - 1100.0) * 0.25;
+  float hBack = hLegs * (1.0 - ss(hMid - 40.0, hMid + 40.0, o.x));
+  float hFront = hLegs - hBack;
+  p = mix(p, rot(p, vec2(250.0, 900.0), 0.10 * sw * uStride - 0.05 * (1.0 - uStride)), hBack);
+  p = mix(p, rot(p, vec2(360.0, 900.0), -0.09 * sw * uStride + 0.05 * (1.0 - uStride)), hFront);
+  // the skirt hem follows the legs
+  float hem = her * ss(880.0, 1150.0, o.y) * (1.0 - hLegs);
+  p.x += hem * (sw * 9.0 * uStride + sin(uT * 1.9 + o.y * 0.012) * 3.0 * (0.4 + uWind));
+  // him: wide trousers, split along a line between the legs
+  float bLegs = him * ss(760.0, 900.0, o.y);
+  float bMid = 735.0 + (o.y - 900.0) * 0.07;
+  float bBack = bLegs * (1.0 - ss(bMid - 45.0, bMid + 45.0, o.x));
+  float bFront = bLegs - bBack;
+  p = mix(p, rot(p, vec2(705.0, 690.0), 0.075 * -sw * uStride - 0.035 * (1.0 - uStride)), bBack);
+  p = mix(p, rot(p, vec2(760.0, 690.0), -0.07 * -sw * uStride + 0.035 * (1.0 - uStride)), bFront);
+  p.x += bLegs * sin(uT * 2.1 + o.y * 0.01) * 1.6 * (0.3 + uWind);
+  // ---- breathing (torso rises, shoulders widen a hair)
+  float torG = her * ss(820.0, 420.0, o.y), torB = him * ss(760.0, 300.0, o.y);
+  p.y -= (torG * uBreathG + torB * uBreathB) * 2.8;
+  // ---- arms: his free arm (with the felt heart) and her free arm sway against the step
+  float armB = him * ss(830.0, 900.0, o.x) * ss(330.0, 420.0, o.y) * (1.0 - ss(560.0, 600.0, o.y));
+  p = mix(p, rot(p, vec2(900.0, 330.0), -0.035 * sw * uStride), armB);
+  // ---- her long hair streams in the wind; travelling wave, stronger at the tips
+  float hairW = her * (1.0 - ss(250.0, 330.0, o.x)) * ss(150.0, 260.0, o.y) * (1.0 - ss(560.0, 640.0, o.y)) * (1.0 - ss(110.0, 125.0, o.x) * ss(380.0, 470.0, o.y) * 0.0);
+  hairW *= 1.0 - ss(170.0, 230.0, o.x) * ss(330.0, 400.0, o.y);   // keep the jacket shoulder still
+  float reach = ss(320.0, 40.0, o.x);
+  float wave = sin(uT * 2.2 - o.x * 0.022 + o.y * 0.01) * 0.65 + sin(uT * 3.7 - o.x * 0.04 + 1.3) * 0.35;
+  p.x += hairW * reach * (wave * 6.0 * (0.6 + uWind) - uHair * 22.0);
+  p.y += hairW * reach * (cos(uT * 2.2 - o.x * 0.022) * 5.0 * (0.6 + uWind) - uHair * 10.0);
+  // his curls tremble a little
+  float curl = him * (1.0 - ss(110.0, 150.0, o.y)) * ss(540.0, 590.0, o.x);
+  p += curl * vec2(sin(uT * 2.7 + o.x * 0.06), cos(uT * 3.1 + o.y * 0.07)) * 1.4;
+  // ---- heads tilt around the neck
+  float headG = her * (1.0 - ss(95.0, 150.0, distance(o, vec2(345.0, 235.0)))) ;
+  headG = max(headG, her * ss(330.0, 300.0, o.y) * ss(150.0, 230.0, o.x) * (1.0 - ss(430.0, 470.0, o.x)));
+  p = mix(p, rot(p, vec2(350.0, 345.0), uTiltG), headG);
+  float headB = him * (1.0 - ss(100.0, 160.0, distance(o, vec2(690.0, 150.0)))) * ss(275.0, 235.0, o.y);
+  p = mix(p, rot(p, vec2(715.0, 245.0), uTiltB), headB);
+  // ---- the felt heart beats
+  vec2 hc = vec2(825.0, 385.0); float hw = 1.0 - ss(45.0, 80.0, distance(o, hc));
+  p = mix(p, hc + (p - hc) * (1.0 + uHeart), hw);
+  // ---- whole body: step bob and lean (pivot at the feet)
+  float upper = ss(1250.0, 900.0, o.y);
+  p.y -= upper * uBob;
+  p = rot(p, vec2(${ANCHOR_X}.0, ${FEET_Y}.0), uLean);
+  vC = aP; vGround = 0.0;
+  vec2 rel = p - vec2(${ANCHOR_X}.0, ${FEET_Y}.0);
+  if (uShadow > 0.5) {                      // the same body, laid on the floor toward the viewer
+    float hgt = max(0.0, -rel.y);
+    vGround = hgt / 1400.0;
+    rel = vec2(rel.x * 1.04 + hgt * 0.20, hgt * 0.26 + 6.0);
+  }
+  vec2 s = vec2(uXf.x, uXf.y) + rel * uXf.z;
+  gl_Position = vec4(s.x / uView.x * 2.0 - 1.0, 1.0 - s.y / uView.y * 2.0, 0.0, 1.0);
+}`;
+const FS_CHAR = `precision highp float;
+uniform sampler2D uTex, uEyes; uniform float uBlinkG, uBlinkB, uDusk, uShadow, uSunUp, uLampSide, uFade;
+varying vec2 vC; varying float vGround;
+float box(vec2 p, vec4 r){ return step(r.x, p.x) * step(p.x, r.z) * step(r.y, p.y) * step(p.y, r.w); }
+void main(){
+  vec4 c = texture2D(uTex, vC);
+  if (uShadow > 0.5) {
+    float a = c.a * 0.42 * (1.0 - smoothstep(0.0, 0.85, vGround)) * (0.55 + 0.45 * uSunUp) * uFade;
+    gl_FragColor = vec4(vec3(0.10, 0.04, 0.05) * a, a); return;
+  }
+  vec2 o = vec2(${CX0}.0, 0.0) + vC * vec2(${CW}.0, ${CHh}.0);
+  // blinking: swap in the closed-eye patch
+  vec2 eu = (o - vec2(310.0, 120.0)) / vec2(410.0, 142.0);
+  float bl = uBlinkG * box(o, vec4(328.0, 196.0, 418.0, 254.0)) + uBlinkB * box(o, vec4(610.0, 128.0, 707.0, 187.0));
+  if (bl > 0.0) c = mix(c, texture2D(uEyes, eu), bl);
+  // rim light: the side of the figure that faces the low sun (up and to the left) catches warm light
+  vec2 px = vec2(1.0 / ${CW}.0, 1.0 / ${CHh}.0);
+  float a1 = texture2D(uTex, vC + vec2(-7.0, -9.0) * px).a;
+  float a2 = texture2D(uTex, vC + vec2(-14.0, -16.0) * px).a;
+  float rim = c.a * (1.0 - min(a1, a2 + 0.3));
+  vec3 col = c.rgb * mix(vec3(1.0, 0.95, 0.88), vec3(0.62, 0.55, 0.72), uDusk * 0.85);
+  col += vec3(1.0, 0.62, 0.30) * rim * (0.55 * uSunUp + 0.12) * (1.0 - uDusk * 0.6);
+  // lantern light from the right at dusk
+  float a3 = texture2D(uTex, vC + vec2(10.0, 0.0) * px).a;
+  col += vec3(1.0, 0.62, 0.32) * c.a * (1.0 - a3) * uLampSide * 0.45;
+  gl_FragColor = vec4(col, c.a) * uFade;
+}`;
+
+// ---- foreground bougainvillea: blurred (close to the lens), bends in the wind
+const VS_FG = `
+attribute vec2 aP; uniform vec4 uRect; uniform vec2 uView; uniform float uT, uPh, uFlip;
+varying vec2 vUV;
+void main(){
+  vec2 q = aP; float k = q.y * q.y;
+  float bend = (sin(uT * 0.9 + uPh) * 0.035 + sin(uT * 2.1 + uPh * 2.0) * 0.012) * k;
+  vec2 p = vec2((q.x - 0.5) * uRect.z, q.y * uRect.w);
+  float s = sin(bend), c = cos(bend); p = vec2(c * p.x - s * p.y, s * p.x + c * p.y);
+  vec2 sc = uRect.xy + vec2(p.x + uRect.z * 0.5, p.y);
+  vUV = vec2(uFlip > 0.5 ? 1.0 - q.x : q.x, q.y);
+  gl_Position = vec4(sc.x / uView.x * 2.0 - 1.0, 1.0 - sc.y / uView.y * 2.0, 0.0, 1.0);
+}`;
+const FS_FG = `precision highp float;
+uniform sampler2D uTex; uniform float uDusk; varying vec2 vUV;
+void main(){ vec4 c = texture2D(uTex, vUV); vec3 col = c.rgb * mix(vec3(0.95, 0.85, 0.82), vec3(0.45, 0.36, 0.5), uDusk);
+  gl_FragColor = vec4(col, c.a) * 0.97; }`;
+
+let P = {}, M = {};
+function setupGL() {
+  P.sky = program(VS_LAYER, FS_SKY); P.sea = program(VS_LAYER, FS_SEA); P.near = program(VS_LAYER, FS_NEAR);
+  P.ch = program(VS_CHAR, FS_CHAR); P.fg = program(VS_FG, FS_FG);
+  M.quad = grid(1, 1); M.ch = grid(48, 66); M.fg = grid(6, 10);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+}
+
+// ======================================================================
+//  story state
+// ======================================================================
+var st = {
+  t0: 0, wx: -260, walking: true, walkPh: 0, stride: 1, cam: 0, dusk: 0, sunY: 528,
+  lamp: 0, beckon: 0, phase: 'intro', fade: 1
+};
+class Spring { constructor(k = 60, d = 9) { this.x = 0; this.v = 0; this.t = 0; this.k = k; this.d = d; }
+  step(dt) { const a = this.k * (this.t - this.x) - this.d * this.v; this.v += a * dt; this.x += this.v * dt; } kick(v) { this.v += v; } }
+const SP = { tiltG: new Spring(40, 7), tiltB: new Spring(40, 7), hair: new Spring(16, 2.4), heart: new Spring(260, 9), lean: new Spring(30, 6), lamp: new Spring(12, 5) };
+let restX = 0;                 // where they stop (painting x), computed from the screen
+function restPos() { const camEnd = camMax; return (camEnd + W * (W > H ? 0.42 : 0.30)) / S; }
+function camFor(wx) { return clamp(wx * S - W * (W > H ? 0.42 : 0.30), 0, camMax); }
+
+// ======================================================================
+//  2D effects: petals, motes, hearts, sparkles, shooting stars, fireflies
+// ======================================================================
+const petals = [], motes = [], hearts = [], sparks = [], stars = [], rings = [];
+for (let i = 0; i < 38; i++) motes.push({ x: Math.random(), y: rnd(0.15, 0.9), z: Math.random(), ph: rnd(0, TAU), vx: 0, vy: 0 });
+function spawnPetal(fromFg) {
+  petals.push({ x: fromFg ? rnd(0.55, 1.0) * W : rnd(-0.05, 0.35) * W, y: fromFg ? rnd(0, 0.25) * H : rnd(0, 0.18) * H, z: fromFg ? rnd(0.75, 1) : rnd(0.2, 0.7),
+    vx: rnd(-18, -6), vy: rnd(14, 28), r: rnd(0, TAU), vr: rnd(-2, 2), fl: rnd(0, TAU), life: 0, hue: Math.random() });
+}
+function heartPath(g, x, y, s) {
+  g.beginPath(); g.moveTo(x, y + s * 0.3);
+  g.bezierCurveTo(x, y, x - s * 0.5, y, x - s * 0.5, y + s * 0.3);
+  g.bezierCurveTo(x - s * 0.5, y + s * 0.6, x, y + s * 0.8, x, y + s);
+  g.bezierCurveTo(x, y + s * 0.8, x + s * 0.5, y + s * 0.6, x + s * 0.5, y + s * 0.3);
+  g.bezierCurveTo(x + s * 0.5, y, x, y, x, y + s * 0.3); g.fill();
+}
+function spawnHearts(x, y, n, big) { for (let i = 0; i < n; i++) hearts.push({ x, y, vx: rnd(-40, 40), vy: rnd(-110, -60), s: rnd(8, 15) * (big ? 1.35 : 1), life: 0, max: rnd(1.6, 2.6), sw: rnd(0, TAU) }); }
+function spawnSparks(x, y, n, col) { for (let i = 0; i < n; i++) { const a = rnd(0, TAU), v = rnd(30, 140); sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6 - 30, life: 0, max: rnd(0.6, 1.3), s: rnd(1, 2.4), col }); } }
+
+// firefly transition
+let flies = null, snap = null, wantSnap = false;
+function takeSnapshot() {
+  const ST = 5, sw = Math.round(W / ST), sh = Math.round(H / ST);
+  const c = document.createElement('canvas'); c.width = sw; c.height = sh; const x = c.getContext('2d');
+  x.drawImage(cv, 0, 0, sw, sh); const d = x.getImageData(0, 0, sw, sh).data;
+  flies = [];
+  for (let j = 0; j < sh; j++) for (let i = 0; i < sw; i++) {
+    const k = (j * sw + i) * 4; const r = d[k], g = d[k + 1], b = d[k + 2];
+    flies.push({ hx: (i + 0.5 + rnd(-0.3, 0.3)) * ST, hy: (j + 0.5 + rnd(-0.3, 0.3)) * ST, x: (i + 0.5) * ST, y: (j + 0.5) * ST, r, g, b,
+      ph: rnd(0, TAU), sp: rnd(0.6, 1.4), ox: rnd(-1, 1), oy: rnd(-1, 1), d: rnd(0, 0.5) });
+  }
+}
+
+function drawFX(t, dt, cs) {
+  const g = g2; g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, H);
+  const scr = st.phase === 'fireflies';
+  // sun bloom over everything (very soft, lens-like)
+  if (!scr) {
+    const sx = SUN_X * S - st.cam * PAR_FAR, sy = st.sunY * S - OY;
+    const up = clamp((HZ + SUN_R - st.sunY) / (SUN_R * 2));
+    const a = 0.20 * up * (1 - st.dusk);
+    if (a > 0.003) { const gr = g.createRadialGradient(sx, sy, 0, sx, sy, H * 0.55);
+      gr.addColorStop(0, `rgba(255,190,120,${a})`); gr.addColorStop(0.35, `rgba(255,150,90,${a * 0.35})`); gr.addColorStop(1, 'rgba(255,140,90,0)');
+      g.globalCompositeOperation = 'lighter'; g.fillStyle = gr; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; }
+  }
+  // sea ripples (drawn as faint light rings)
+  for (let i = rings.length - 1; i >= 0; i--) { const r = rings[i]; r.life += dt; if (r.life > 1.6) { rings.splice(i, 1); continue; }
+    const k = r.life / 1.6; g.strokeStyle = `rgba(255,225,180,${0.45 * (1 - k)})`; g.lineWidth = 1.2;
+    g.beginPath(); g.ellipse(r.x - (st.cam - r.cam) * PAR_FAR, r.y, 8 + k * 70, (8 + k * 70) * 0.22, 0, 0, TAU); g.stroke(); }
+  // light motes
+  g.globalCompositeOperation = 'lighter';
+  for (const m of motes) {
+    m.vx *= 0.95; m.vy *= 0.95;
+    m.x += (0.004 * Math.sin(t * 0.3 + m.ph) - 0.003 + m.vx) * dt; m.y += (-0.005 + 0.004 * Math.cos(t * 0.5 + m.ph) + m.vy) * dt;
+    if (m.y < 0.05) { m.y = 0.9; m.x = Math.random(); } if (m.x < -0.05) m.x = 1.05; if (m.x > 1.05) m.x = -0.05;
+    const bl = 0.5 + 0.5 * Math.sin(t * (0.8 + m.z) + m.ph * 3);
+    const r = 0.5 + m.z * 1.1, X = m.x * W, Y = m.y * H;
+    const gr = g.createRadialGradient(X, Y, 0, X, Y, r * 5);
+    gr.addColorStop(0, `rgba(255,232,170,${0.7 * bl})`); gr.addColorStop(0.3, `rgba(255,214,150,${0.18 * bl})`); gr.addColorStop(1, 'rgba(255,180,110,0)');
+    g.fillStyle = gr; g.fillRect(X - r * 5, Y - r * 5, r * 10, r * 10);
+  }
+  // sparks
+  for (let i = sparks.length - 1; i >= 0; i--) { const s = sparks[i]; s.life += dt; if (s.life > s.max) { sparks.splice(i, 1); continue; }
+    s.vy += 60 * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.vx *= 0.97; const a = 1 - s.life / s.max;
+    g.fillStyle = `rgba(${s.col},${a})`; g.beginPath(); g.arc(s.x, s.y, s.s * (0.5 + a), 0, TAU); g.fill(); }
+  // shooting stars
+  for (let i = stars.length - 1; i >= 0; i--) { const s = stars[i]; s.life += dt; if (s.life > 1.1) { stars.splice(i, 1); continue; }
+    const k = s.life / 1.1, x = s.x + s.vx * s.life, y = s.y + s.vy * s.life;
+    const gr = g.createLinearGradient(x, y, x - s.vx * 0.22, y - s.vy * 0.22);
+    gr.addColorStop(0, `rgba(255,246,220,${(1 - k) * 0.95})`); gr.addColorStop(1, 'rgba(255,200,150,0)');
+    g.strokeStyle = gr; g.lineWidth = 2; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y); g.lineTo(x - s.vx * 0.22, y - s.vy * 0.22); g.stroke();
+    if (Math.random() < 0.5) sparks.push({ x, y, vx: rnd(-10, 10), vy: rnd(-5, 10), life: 0, max: 0.5, s: 1, col: '255,236,200' }); }
+  g.globalCompositeOperation = 'source-over';
+  // falling bougainvillea petals (some from the painted corner, some from the branch in front of the lens)
+  if (!scr && Math.random() < dt * 1.3) spawnPetal(Math.random() < 0.45);
+  for (let i = petals.length - 1; i >= 0; i--) { const p = petals[i]; p.life += dt;
+    p.fl += dt * 3; p.vx += (Math.sin(t * 0.7 + p.fl * 0.3) * 6 - 2) * dt; p.x += (p.vx + Math.sin(p.fl) * 14) * dt * (0.5 + p.z); p.y += p.vy * dt * (0.5 + p.z); p.r += p.vr * dt;
+    if (p.y > H + 20 || p.x < -30) { petals.splice(i, 1); continue; }
+    const s = 3 + p.z * 6, sq = Math.abs(Math.sin(p.fl));
+    g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.scale(1, 0.25 + 0.75 * sq);
+    if (p.z > 0.8) g.filter = 'blur(1.2px)';
+    g.fillStyle = p.hue < 0.6 ? `rgba(222,62,118,${0.85 - st.dusk * 0.3})` : `rgba(240,110,150,${0.8 - st.dusk * 0.3})`;
+    g.beginPath(); g.ellipse(0, 0, s, s * 0.62, 0, 0, TAU); g.fill();
+    g.fillStyle = 'rgba(255,200,215,.35)'; g.beginPath(); g.ellipse(-s * 0.2, -s * 0.15, s * 0.45, s * 0.22, 0, 0, TAU); g.fill();
+    g.restore(); }
+  // hearts
+  for (let i = hearts.length - 1; i >= 0; i--) { const h = hearts[i]; h.life += dt; if (h.life > h.max) { hearts.splice(i, 1); continue; }
+    h.vy += -10 * dt; h.x += (h.vx + Math.sin(h.life * 3 + h.sw) * 25) * dt; h.y += h.vy * dt;
+    const k = h.life / h.max, a = Math.min(1, h.life * 4) * (1 - k * k);
+    g.fillStyle = `rgba(214,60,70,${a})`; heartPath(g, h.x, h.y, h.s * (0.6 + 0.6 * Math.min(1, h.life * 3)));
+    g.fillStyle = `rgba(255,200,190,${a * 0.6})`; g.beginPath(); g.arc(h.x - h.s * 0.18, h.y + h.s * 0.32, h.s * 0.08, 0, TAU); g.fill(); }
+  // lantern beckon: a slow breathing ring of light around the lantern
+  if (st.beckon > 0.01 && !scr) {
+    const [lx, ly] = [LANTERN[0] * S - st.cam, LANTERN[1] * S - OY];
+    const k = (t * 0.55) % 1;
+    g.strokeStyle = `rgba(255,214,150,${0.5 * st.beckon * (1 - k)})`; g.lineWidth = 1.4;
+    g.beginPath(); g.arc(lx, ly, 14 + k * 34, 0, TAU); g.stroke();
+  }
+  // fireflies (era transition)
+  if (flies) drawFlies(t, dt);
+}
+
+let flyT = 0;
+function drawFlies(t, dt) {
+  const g = g2; flyT += dt;
+  const out = sstep(0.5, 2.8, flyT), back = sstep(5.2, 7.6, flyT);
+  g.globalCompositeOperation = 'lighter';
+  for (const f of flies) {
+    const k = clamp(out - f.d * 0.4) * (1 - back);
+    // curl-ish drift upward
+    const tx = f.hx + Math.sin(t * f.sp + f.ph) * 40 * k + f.ox * 120 * k + Math.sin(f.hy * 0.02 + t * 0.4) * 30 * k;
+    const ty = f.hy - 220 * k * (0.4 + f.sp * 0.6) + Math.cos(t * f.sp * 1.3 + f.ph) * 25 * k;
+    f.x += (tx - f.x) * Math.min(1, dt * 4); f.y += (ty - f.y) * Math.min(1, dt * 4);
+    const glow = k * (0.5 + 0.5 * Math.sin(t * 3 * f.sp + f.ph));
+    const r = lerp(f.r, 255, k * 0.85) | 0, gg = lerp(f.g, 214, k * 0.85) | 0, b = lerp(f.b, 140, k * 0.85) | 0;
+    const a = clamp(0.25 + glow * 0.8) * (flyT < 0.4 ? flyT / 0.4 : 1) * (1 - sstep(7.2, 8.2, flyT));
+    const s = lerp(3.4, 1.7, k);
+    g.fillStyle = `rgba(${r},${gg},${b},${a})`; g.fillRect(f.x - s / 2, f.y - s / 2, s, s);
+  }
+  g.globalCompositeOperation = 'source-over';
+  if (flyT > 8.2) { flies = null; }
+}
+
+// ======================================================================
+//  life: blinks, breathing, glances
+// ======================================================================
+const blink = { g: { next: 1.8, start: -9 }, b: { next: 2.7, start: -9 } };
+function blinkVal(s, t) { if (t > s.next) { s.start = t; s.next = t + 0.6 + Math.random() * 3.4; if (Math.random() < 0.18) s.next = t + 0.25; }
+  const u = (t - s.start) / 0.17; return u < 0 || u > 1 ? 0 : u < 0.22 ? 0.6 : u < 0.72 ? 1 : 0.6; }
+
+// ======================================================================
+//  character placement & hit testing
+// ======================================================================
+let alphaMap = null;
+function charXf() { const sc = CS * S; return { x: st.wx * S - st.cam, y: GROUND * S - OY, sc }; }
+function charToScreen(u, v) { const c = charXf(); return [c.x + (u - ANCHOR_X) * c.sc, c.y + (v - FEET_Y) * c.sc]; }
+function hitChar(x, y) {
+  if (!alphaMap) return null; const c = charXf();
+  const u = (x - c.x) / c.sc + ANCHOR_X, v = (y - c.y) / c.sc + FEET_Y;
+  const iu = Math.round((u - CX0) / 6), iv = Math.round(v / 6);
+  let best = 0;
+  for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) { const X = iu + dx, Y = iv + dy;
+    if (X < 0 || Y < 0 || X >= alphaMap.width || Y >= alphaMap.height) continue; best = Math.max(best, alphaMap.data[(Y * alphaMap.width + X) * 4 + 3]); }
+  if (best < 90) return null; return u < 530 ? 'her' : 'him';
+}
+
+// ======================================================================
+//  input
+// ======================================================================
+let tpx = 0, px = 0;
+const hintEl = document.getElementById('hint');
+function say(s) { hintEl.textContent = s; hintEl.classList.toggle('on', !!s); }
+function tap(x, y, now) {
+  if (st.phase === 'fireflies') return;
+  const who = hitChar(x, y);
+  if (who === 'her') {
+    SP.hair.kick(-3.2); SP.tiltG.t = 0.12; setTimeout(() => SP.tiltG.t = 0, 1500); blink.g.next = now + 0.05;
+    const [hx, hy] = charToScreen(360, 170); spawnHearts(hx, hy, 5, false); return;
+  }
+  if (who === 'him') {
+    SP.heart.kick(2.2); setTimeout(() => SP.heart.kick(1.6), 320); SP.tiltB.t = -0.10; setTimeout(() => SP.tiltB.t = 0, 1500); blink.b.next = now + 0.05;
+    const [hx, hy] = charToScreen(825, 360); spawnHearts(hx, hy, 9, true); return;
+  }
+  // lantern = the chapter's object
+  const lx = LANTERN[0] * S - st.cam, ly = LANTERN[1] * S - OY;
+  if (Math.hypot(x - lx, y - ly) < Math.max(34, 60 * S) && st.phase === 'rest') { lightLantern(now); return; }
+  const hz = HZ * S - OY, wallTop = 726 * S - OY;
+  if (y > hz + 2 && y < wallTop) {               // the sea
+    const bx = (x + st.cam * PAR_FAR) / S, by = (y + OY) / S;
+    rip = { x: bx, y: by, t0: now }; rings.push({ x, y, life: 0, cam: st.cam }); spawnSparks(x, y, 14, '255,226,170'); return;
+  }
+  if (y < hz) {                                    // the sky: a shooting star
+    const dir = Math.random() < 0.5 ? -1 : 1;
+    stars.push({ x, y, vx: dir * rnd(260, 380), vy: rnd(90, 150), life: 0 }); spawnSparks(x, y, 8, '255,240,210'); return;
+  }
+  for (const m of motes) { const dx = m.x * W - x, dy = m.y * H - y, d = Math.hypot(dx, dy) + 1; if (d < 160) { m.vx += dx / d * 0.2; m.vy += dy / d * 0.2; } }
+  spawnSparks(x, y, 6, '255,220,170');
+}
+let rip = { x: -999, y: -999, t0: -99 };
+addEventListener('pointerdown', e => { tap(e.clientX, e.clientY, performance.now() / 1000); });
+addEventListener('pointermove', e => { if (e.pointerType === 'mouse') tpx = (e.clientX / W - 0.5) * 2; });
+addEventListener('deviceorientation', e => { if (e.gamma != null) tpx = clamp(e.gamma / 25, -1, 1); });
+addEventListener('resize', () => { resize(); restX = restPos(); if (st.phase !== 'intro') { st.wx = restX; } });
+
+// ======================================================================
+//  story beats
+// ======================================================================
+const card = document.getElementById('card'), page = document.getElementById('page'), txt = document.getElementById('txt'), veil = document.getElementById('veil');
+let typing = null;
+function typeText(s) {
+  page.classList.add('on'); let i = 0; txt.innerHTML = '<i>|</i>';
+  clearInterval(typing);
+  typing = setInterval(() => { i++; txt.innerHTML = s.slice(0, i) + '<i>|</i>'; if (i >= s.length) { clearInterval(typing); setTimeout(() => { txt.innerHTML = s; }, 1400); } },
+    s[i] === ',' || s[i] === '.' || s[i] === ';' ? 46 : 46);
+}
+function lightLantern(now) {
+  st.phase = 'leaving'; SP.lamp.t = 1; say(''); st.beckon = 0;
+  spawnSparks(LANTERN[0] * S - st.cam, LANTERN[1] * S - OY, 26, '255,214,150');
+  page.classList.remove('on');
+  setTimeout(() => { st.walking = true; }, 700);           // they walk on toward the next chapter
+  setTimeout(() => { wantSnap = true; }, 2300);            // the scene breaks into fireflies
+}
+function startFireflies() {
+  st.phase = 'fireflies'; flyT = 0; takeSnapshot();
+  veil.style.transition = 'opacity .25s'; veil.style.opacity = 1;
+  setTimeout(() => { document.getElementById('cardK').textContent = 'BÖLÜM V'; document.getElementById('cardT').textContent = 'Çiçek';
+    document.getElementById('cardS').textContent = 'devam edecek…'; card.classList.add('on'); }, 1600);
+  if (parent !== window) return;    // in the book this is the last chapter for now: the card stays
+  setTimeout(() => { card.classList.remove('on'); }, 4600);
+  setTimeout(() => { // this demo returns to Fethiye: reset the walk
+    st.wx = -260; st.cam = 0; st.walking = true; st.stride = 1; st.dusk = 0; st.sunY = 528; st.t0 = performance.now() / 1000; SP.lamp.t = 0; SP.lamp.x = 0;
+    st.phase = 'intro'; started = false; veil.style.transition = 'opacity 2.6s'; veil.style.opacity = 0;
+    document.getElementById('cardK').textContent = 'BÖLÜM IV'; document.getElementById('cardT').textContent = 'Fethiye'; document.getElementById('cardS').textContent = 'denizin güneşi öptüğü yer';
+  }, 5600);
+}
+let started = false;
+function beats(t) {
+  const e = t - st.t0;
+  if (!started) { started = true; setTimeout(() => card.classList.add('on'), 600); setTimeout(() => card.classList.remove('on'), 5200); }
+  if (st.phase === 'intro' && !st.walking) {
+    st.phase = 'rest';
+    setTimeout(() => typeText(TEXT), 500);
+    setTimeout(() => { if (st.phase === 'rest') { st.beckon = 1; say('Feneri yak ✦  ·  bize, denize, gökyüzüne dokun'); } }, 500 + TEXT.length * 46 + 1800);
+  }
+  if (st.phase === 'rest' && st.beckon > 0 && e > 0) { /* stays */ }
+}
+
+// ======================================================================
+//  frame
+// ======================================================================
+let last = 0, frames = 0;
+function setLayer(prog, rect, par, t) {
+  gl.useProgram(prog.p); bindGrid(M.quad);
+  gl.uniform4f(prog.u.uRect, rect[0], rect[1], rect[2], rect[3]); gl.uniform1f(prog.u.uS, S); gl.uniform1f(prog.u.uOff, st.cam * par + px * (par - 1) * 10);
+  gl.uniform1f(prog.u.uOY, OY); gl.uniform2f(prog.u.uView, W, H); gl.uniform1f(prog.u.uT, t); if (prog.u.uDusk) gl.uniform1f(prog.u.uDusk, st.dusk);
+}
+function frame(ms) {
+  const t = ms / 1000; const dt = Math.min(0.05, last ? t - last : 0.016); last = t; frames++;
+  if (!st.t0) st.t0 = t;
+  for (const k in SP) SP[k].step(dt);
+  px += (tpx - px) * 0.04;
+  // walking
+  const speed = 150;                                     // painting px per second
+  if (st.walking) {
+    st.wx += speed * dt; st.walkPh += dt * 2.0 * Math.PI * 0.82;
+    if (st.phase === 'intro' && st.wx >= restX) { st.wx = restX; st.walking = false; }
+  }
+  st.stride += ((st.walking ? 1 : 0) - st.stride) * Math.min(1, dt * 3);
+  if (!st.walking) st.walkPh += (Math.round(st.walkPh / Math.PI) * Math.PI - st.walkPh) * Math.min(1, dt * 4);
+  const camT = st.phase === 'leaving' ? Math.min(camMax + 0, camFor(st.wx)) : camFor(st.wx);
+  st.cam += (camT - st.cam) * Math.min(1, dt * 2.2);
+  // light: the sun slowly sinks; evening comes
+  const e = t - st.t0;
+  st.sunY = 528 + clamp(e / 95) * 92;                   // ~1.5 minutes to set
+  const sunUp = clamp((HZ + SUN_R * 0.9 - st.sunY) / (SUN_R * 1.4));
+  st.dusk = sstep(40, 150, e);
+  beats(t);
+  if (st.phase === 'leaving' && st.wx * S - st.cam > W * 1.1) st.walking = false;
+
+  gl.clearColor(0.1, 0.06, 0.05, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+  // sky
+  setLayer(P.sky, SKY, PAR_FAR, t); gl.uniform1i(P.sky.u.uTex, TEX.sky.unit); gl.uniform1f(P.sky.u.uSunY, st.sunY); gl.uniform2f(P.sky.u.uStarShift, 0, 0);
+  gl.drawElements(gl.TRIANGLES, M.quad.n, gl.UNSIGNED_SHORT, 0);
+  // sea
+  setLayer(P.sea, SEA, PAR_FAR, t); gl.uniform1i(P.sea.u.uTex, TEX.sea.unit); gl.uniform1f(P.sea.u.uSunUp, sunUp);
+  gl.uniform4f(P.sea.u.uRip, rip.x, rip.y, t - rip.t0, t - rip.t0 < 3 ? 1 : 0);
+  gl.drawElements(gl.TRIANGLES, M.quad.n, gl.UNSIGNED_SHORT, 0);
+  // near
+  setLayer(P.near, NEAR, 1, t); gl.uniform1i(P.near.u.uTex, TEX.near.unit); gl.uniform1f(P.near.u.uLamp, SP.lamp.x);
+  gl.uniform1f(P.near.u.uBeckon, st.beckon * (0.5 + 0.5 * Math.sin(t * 3.4)));
+  gl.drawElements(gl.TRIANGLES, M.quad.n, gl.UNSIGNED_SHORT, 0);
+  // characters (shadow first, then the couple)
+  const c = charXf();
+  gl.useProgram(P.ch.p); bindGrid(M.ch); const u = P.ch.u;
+  gl.uniform1i(u.uTex, TEX.char.unit); gl.uniform1i(u.uEyes, TEX.eyes.unit);
+  gl.uniform2f(u.uView, W, H); gl.uniform3f(u.uXf, c.x - px * 2, c.y, c.sc); gl.uniform1f(u.uT, t);
+  const sw = Math.sin(st.walkPh);
+  gl.uniform1f(u.uWalk, st.walkPh); gl.uniform1f(u.uStride, st.stride);
+  gl.uniform1f(u.uBob, Math.abs(Math.cos(st.walkPh)) * 9 * st.stride - 4 * st.stride);
+  gl.uniform1f(u.uTiltG, SP.tiltG.x + Math.sin(t * 0.45) * 0.02 + sw * 0.012 * st.stride);
+  gl.uniform1f(u.uTiltB, SP.tiltB.x + Math.sin(t * 0.38 + 2) * 0.016 - sw * 0.01 * st.stride);
+  gl.uniform1f(u.uBreathG, 0.5 + 0.5 * Math.sin(t * TAU / 4.2)); gl.uniform1f(u.uBreathB, 0.5 + 0.5 * Math.sin(t * TAU / 4.9 + 1));
+  gl.uniform1f(u.uHair, SP.hair.x * 0.12); gl.uniform1f(u.uWind, 0.5 + 0.5 * st.stride);
+  gl.uniform1f(u.uHeart, 0.035 * Math.max(0, Math.sin(t * 5.2)) ** 6 + SP.heart.x * 0.05);
+  gl.uniform1f(u.uLean, SP.lean.x * 0.15 + 0.035 * st.stride + Math.sin(t * 0.7) * 0.004);
+  gl.uniform1f(u.uBlinkG, blinkVal(blink.g, t)); gl.uniform1f(u.uBlinkB, blinkVal(blink.b, t));
+  gl.uniform1f(u.uDusk, st.dusk); gl.uniform1f(u.uSunUp, sunUp); gl.uniform1f(u.uFade, 1);
+  gl.uniform1f(u.uLampSide, clamp(st.dusk * 0.8 + SP.lamp.x * 0.6) * clamp(1 - (LANTERN[0] - st.wx) / 900));
+  gl.uniform1f(u.uShadow, 1); gl.drawElements(gl.TRIANGLES, M.ch.n, gl.UNSIGNED_SHORT, 0);
+  gl.uniform1f(u.uShadow, 0); gl.drawElements(gl.TRIANGLES, M.ch.n, gl.UNSIGNED_SHORT, 0);
+  // foreground branches (in front of the lens)
+  gl.useProgram(P.fg.p); bindGrid(M.fg); gl.uniform1i(P.fg.u.uTex, TEX.branch.unit); gl.uniform2f(P.fg.u.uView, W, H); gl.uniform1f(P.fg.u.uT, t); gl.uniform1f(P.fg.u.uDusk, st.dusk);
+  const bw = Math.min(W * 0.62, 330), bh = bw * 708 / 574;
+  const fgShift = st.cam * PAR_FG + px * 18;
+  // one at the right edge of the resting view, one at the start of the walk
+  const xB = camMax * PAR_FG + W - bw * 0.62 - fgShift, xA = -bw * 0.38 - fgShift;
+  for (const [x, ph, fl] of [[xA, 0.0, 1], [xB, 1.7, 0]]) {
+    if (x > W || x + bw < 0) continue;
+    gl.uniform4f(P.fg.u.uRect, x, -bh * 0.16, bw, bh); gl.uniform1f(P.fg.u.uPh, ph); gl.uniform1f(P.fg.u.uFlip, fl);
+    gl.drawElements(gl.TRIANGLES, M.fg.n, gl.UNSIGNED_SHORT, 0);
+  }
+  if (wantSnap) { wantSnap = false; startFireflies(); }
+  drawFX(t, dt);
+  requestAnimationFrame(frame);
+}
+
+// ======================================================================
+//  boot
+// ======================================================================
+resize(); setupGL();
+Promise.all([loadTex('sky', 0), loadTex('sea', 1), loadTex('near', 2), loadTex('char', 3), loadTex('eyes', 4), loadTex('branch', 5)]).then(() => {
+  const im = TEX.char.im, c = document.createElement('canvas'); c.width = Math.ceil(im.width / 6); c.height = Math.ceil(im.height / 6);
+  const x = c.getContext('2d'); x.drawImage(im, 0, 0, c.width, c.height); alphaMap = x.getImageData(0, 0, c.width, c.height);
+  restX = restPos(); st.wx = -260 + Math.min(0, 0);
+  window.READY = true;
+  if (parent !== window) { addEventListener('message', e => { if ((e.data || {}).scene === 'start' && !window.STARTED) { window.STARTED = 1; st.t0 = performance.now() / 1000; requestAnimationFrame(frame); } }); parent.postMessage({ scene: 'ready' }, '*'); }
+  else requestAnimationFrame(frame);
+});
+</script>
+</body>
+</html>

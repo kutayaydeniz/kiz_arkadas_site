@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#1b1030">
+<title>Bölüm I · Menteşe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,500&display=swap" rel="stylesheet">
+<style>
+  html,body{margin:0;height:100%;background:#120a1c;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+  canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+  #fx{z-index:2}
+  #vig{position:fixed;inset:0;pointer-events:none;z-index:3;background:radial-gradient(ellipse 120% 85% at 55% 55%,rgba(0,0,0,0) 55%,rgba(10,4,20,.6) 100%)}
+  #grain{position:fixed;inset:-50%;pointer-events:none;z-index:3;opacity:.08;mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>");
+    animation:gr 1s steps(6) infinite}
+  @keyframes gr{0%{transform:translate(0,0)}20%{transform:translate(-3%,2%)}40%{transform:translate(2%,-3%)}60%{transform:translate(-2%,-1%)}80%{transform:translate(3%,3%)}100%{transform:translate(0,0)}}
+  #card{position:fixed;left:0;right:0;top:12%;text-align:center;z-index:4;pointer-events:none;color:#fff1de;
+    text-shadow:0 2px 18px rgba(20,8,30,.8),0 0 2px rgba(20,8,30,.6);opacity:0;transition:opacity 1.6s ease}
+  #card .k{font:600 13px/1 'Cormorant Garamond',Georgia,serif;letter-spacing:.55em;text-indent:.55em;opacity:.9}
+  #card .t{font:italic 500 54px/1.05 'Cormorant Garamond',Georgia,serif;margin:10px 0 8px}
+  #card .o{width:0;height:1px;margin:0 auto;background:linear-gradient(90deg,transparent,#ffe2b8,transparent);transition:width 2.2s ease .4s}
+  #card .s{font:italic 400 17px/1.3 'Cormorant Garamond',Georgia,serif;margin-top:10px;opacity:.85}
+  #card.on{opacity:1} #card.on .o{width:170px}
+  #page{position:fixed;left:50%;top:calc(max(14px,env(safe-area-inset-top)) + 3.5%);transform:translate(-50%,-10px);width:min(86vw,520px);z-index:4;
+    pointer-events:none;opacity:0;transition:opacity 1s ease,transform 1s ease;padding:14px 20px 12px;border-radius:3px;color:#3a2318;
+    background:linear-gradient(180deg,rgba(255,244,226,.93),rgba(248,230,204,.93));
+    box-shadow:0 10px 40px rgba(10,4,20,.55),inset 0 0 0 1px rgba(147,74,41,.25),inset 0 0 30px rgba(194,100,51,.12)}
+  #page.on{opacity:1;transform:translate(-50%,0)}
+  #page .h{font:600 11px/1 'Cormorant Garamond',Georgia,serif;letter-spacing:.35em;color:#934a29;margin-bottom:7px}
+  #page .b{font:italic 400 19px/1.38 'Cormorant Garamond',Georgia,serif;min-height:1.4em}
+  #page .b i{font-style:normal;opacity:0;animation:cur .9s steps(2) infinite} @keyframes cur{50%{opacity:.7}}
+  #hint{position:fixed;left:0;right:0;bottom:max(22px,env(safe-area-inset-bottom));text-align:center;z-index:4;pointer-events:none;
+    font:italic 500 17px 'Cormorant Garamond',Georgia,serif;color:#fff1de;text-shadow:0 1px 10px rgba(20,8,30,.9);opacity:0;transition:opacity .8s}
+  #hint.on{opacity:.95}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="fx"></canvas>
+<div id="vig"></div><div id="grain"></div>
+<div id="card"><div class="k">BÖLÜM I</div><div class="t">Menteşe</div><div class="o"></div><div class="s">ilk buluşma · on top, bir ayıcık</div></div>
+<div id="page"><div class="h" id="pageH">I · ATIŞ</div><div class="b" id="txt"></div></div>
+<div id="hint"></div>
+<script>
+const A = { bg: "__bg__", her: "__her__", herL: "__herL__", herR: "__herR__", him: "__him__", up: "__up__", face2: "__face2__", cheerB: "__cheerB__", cheerF: "__cheerF__", ship: "__ship__", fore: "__fore__", bear: "__bear__", bear2: "__bear2__" };
+const TXT = [
+  "Dokuz top ıskalamıştı. Elimde son top kalmıştı, sen yanımda nefesini tutmuştun.",
+  "Girdi! Kalabalık değil, sadece sen alkışlıyordun.",
+  "Ayıcığı kazandım ama asıl ödül, onu sana verirken yüzündeki o gülüştü."
+];
+// ---------------- painting & rig coordinates ----------------
+const BGW = 1536, BGH = 1024;
+const CUP = [1063, 517];                       // the cup that wins the bear (2nd tier from the top)
+const BEAR_BOX = [1010, 290, 120, 165], BEAR_TOP = [1071, 296];
+const CS = 0.33;                               // background px per pose px
+const GROUND = 905;
+// pose-image layer boxes (x, y, w, h)
+const BOX = { her: [0, 170, 385, 1366], herL: [100, 415, 170, 285], herR: [255, 415, 80, 285], him: [360, 20, 410, 1516], up: [400, 300, 310, 190], face2: [520, 100, 145, 150], cheerB: [360, 20, 540, 1516], cheerF: [700, 20, 220, 340], fore: [640, 190, 384, 250] };
+const PIV = { herL: [140, 668], herR: [300, 676], sh: [466, 348], el: [688, 385] };   // his shoulder and elbow
+const HOLD = { L: 0, R: 0, fs: 0.4, targL: [203, 528], targR: [338, 540], tipL: [240, 442], tipR: [285, 442], anchor: [52, 60], torso: 52, w: 100, h: 104 };   // her forearm angles to hold the bear under its arms
+function solveHold() {   // forearm angles that put her hands on the bear's sides
+  const one = (piv, tip, targ) => { const d = piv[1] - tip[1], y = piv[1] - (d < 145 ? d * HOLD.fs : 145 * HOLD.fs + (d - 145));
+    return Math.atan2(targ[1] - piv[1], targ[0] - piv[0]) - Math.atan2(y - piv[1], tip[0] - piv[0]); };
+  HOLD.L = one(PIV.herL, HOLD.tipL, HOLD.targL); HOLD.R = one(PIV.herR, HOLD.tipR, HOLD.targR); }
+solveHold();
+const FEET = { her: [195, 1490], him: [540, 1490] };
+const HAND = [995, 266];                       // his open hand, pose coords
+const TAU = Math.PI * 2;
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const sstep = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
+const lerp = (a, b, t) => a + (b - a) * t;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const easeIO = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+
+const cv = document.getElementById('gl');
+const gl = cv.getContext('webgl', { premultipliedAlpha: true, alpha: false, antialias: true });
+const fx = document.getElementById('fx'), g2 = fx.getContext('2d');
+let W = 0, H = 0, DPR = 1, S = 1, OY = 0, camMaxX = 0;
+function resize() {
+  DPR = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight;
+  for (const c of [cv, fx]) { c.width = Math.round(W * DPR); c.height = Math.round(H * DPR); }
+  gl.viewport(0, 0, cv.width, cv.height);
+  S = Math.max(H / BGH, W / (BGW * 0.92)); camMaxX = Math.max(0, BGW * S - W); OY = Math.max(0, BGH * S - H) * 0.6;
+}
+// ---------------- GL helpers ----------------
+function shader(t, src) { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+function program(vs, fs) { const p = gl.createProgram(); gl.attachShader(p, shader(gl.VERTEX_SHADER, vs)); gl.attachShader(p, shader(gl.FRAGMENT_SHADER, fs)); gl.bindAttribLocation(p, 0, 'aP'); gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < n; i++) { const nm = gl.getActiveUniform(p, i).name; u[nm] = gl.getUniformLocation(p, nm); } return { p, u }; }
+function grid(nx, ny) { const v = [], ix = []; for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) v.push(i / nx, j / ny);
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; ix.push(a, b, c, b, d, c); }
+  const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
+  const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(ix), gl.STATIC_DRAW); return { vb, ib, n: ix.length }; }
+function bindGrid(m) { gl.bindBuffer(gl.ARRAY_BUFFER, m.vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ib); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); }
+const TEX = {}; let unit = 0;
+function loadTex(name) { const u = unit++; return new Promise(res => { const im = new Image(); im.onload = () => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
+  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+  TEX[name] = { unit: u, w: im.width, h: im.height, im }; res(); }; im.src = A[name]; }); }
+const NOISE = `float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h21(i), h21(i + vec2(1,0)), f.x), mix(h21(i + vec2(0,1)), h21(i + vec2(1,1)), f.x), f.y); }
+vec2 rot(vec2 p, vec2 c, float a){ p -= c; float s = sin(a), k = cos(a); return c + vec2(k * p.x - s * p.y, s * p.x + k * p.y); }
+float ss(float a, float b, float x){ x = clamp((x - a) / (b - a), 0.0, 1.0); return x * x * (3.0 - 2.0 * x); }
+float boxw(vec2 p, vec4 b, float f){ return ss(b.x - f, b.x + f, p.x) * ss(b.z + f, b.z - f, p.x) * ss(b.y - f, b.y + f, p.y) * ss(b.w + f, b.w - f, p.y); }`;
+
+// ---- background: the fairground, alive
+const VS_BG = `attribute vec2 aP; uniform float uS, uCX, uOY; uniform vec2 uView; varying vec2 vPx;
+void main(){ vec2 bg = aP * vec2(${BGW}.0, ${BGH}.0); vPx = bg; vec2 s = vec2(bg.x * uS - uCX, bg.y * uS - uOY);
+  gl_Position = vec4(s.x / uView.x * 2.0 - 1.0, 1.0 - s.y / uView.y * 2.0, 0.0, 1.0); }`;
+const FS_BG = `precision highp float;
+uniform sampler2D uTex, uShip; uniform float uT, uFlash, uSway, uNod, uCupJig;
+varying vec2 vPx;
+${NOISE}
+vec2 hang(vec2 px, vec4 b, vec2 top, float ph){
+  float w = boxw(px, b, 4.0); float a = (sin(uT * 1.3 + ph) * 0.045 + sin(uT * 2.1 + ph * 2.0) * 0.015) * (1.0 + uSway * 3.0);
+  return mix(px, rot(px, top, -a), w); }
+void main(){
+  vec2 px = vPx;
+  // palm fronds sway (never the tent roof)
+  float roof = px.x < 1120.0 ? 332.0 - (px.x - 740.0) * 0.592 : 105.0 + (px.x - 1120.0) * 0.614;
+  bool underRoofX = px.x > 735.0 && px.x < 1480.0;
+  float fr = (1.0 - ss(230.0, 285.0, px.y)) * (underRoofX ? ss(roof - 2.0, roof - 22.0, px.y) : 1.0);
+  fr *= 1.0 - boxw(px, vec4(180.0, 240.0, 400.0, 470.0), 10.0);           // keep the Ferris wheel still here
+  fr *= 1.0 - ss(470.0, 520.0, px.y);
+  vec2 d = vec2(sin(uT * 1.1 + px.x * 0.012 + px.y * 0.02) * 2.6 + sin(uT * 2.3 + px.y * 0.05) * 0.9, cos(uT * 1.4 + px.x * 0.02) * 1.2) * fr * (1.0 - px.y / 300.0 * 0.6);
+  vec2 q = px + d;
+  // the Ferris wheel turns
+  vec2 wc = vec2(292.0, 352.0); float wr = length(q - wc);
+  q = mix(q, rot(q, wc, -uT * 0.13), 1.0 - ss(94.0, 100.0, wr));
+  // hanging prizes sway
+  q = hang(q, vec4(866.0, 338.0, 936.0, 428.0), vec2(903.0, 336.0), 0.0);
+  q = hang(q, vec4(946.0, 343.0, 1004.0, 410.0), vec2(975.0, 341.0), 1.7);
+  q = hang(q, vec4(1148.0, 348.0, 1210.0, 410.0), vec2(1180.0, 346.0), 3.1);
+  q = hang(q, vec4(1203.0, 362.0, 1264.0, 442.0), vec2(1235.0, 360.0), 4.4);
+  q = hang(q, vec4(1258.0, 336.0, 1314.0, 404.0), vec2(1288.0, 334.0), 5.2);
+  // the vendor laughs and nods
+  q = mix(q, rot(q, vec2(1345.0, 455.0), sin(uT * 0.8) * 0.015 + uNod * sin(uT * 11.0) * 0.05), boxw(q, vec4(1298.0, 348.0, 1398.0, 452.0), 6.0));
+  // the winning cup jiggles
+  q.x += boxw(q, vec4(1044.0, 508.0, 1082.0, 552.0), 3.0) * sin(uT * 38.0) * 2.0 * uCupJig;
+  vec3 col = texture2D(uTex, q / vec2(${BGW}.0, ${BGH}.0)).rgb;
+  // the pirate ship: the boat is its own cut-out and swings; the frame stays put, its front leg stays in front
+  vec2 sp = rot(px, vec2(524.0, 300.0), sin(uT * 0.95) * 0.1);
+  vec2 suv = (sp - vec2(420.0, 296.0)) / vec2(210.0, 174.0);
+  if (suv.x > 0.0 && suv.y > 0.0 && suv.x < 1.0 && suv.y < 1.0) {
+    vec4 sc = texture2D(uShip, suv);
+    vec2 la = vec2(519.0, 296.0), lb = vec2(423.0, 472.0); float h = clamp(dot(px - la, lb - la) / dot(lb - la, lb - la), 0.0, 1.0);
+    float leg = 1.0 - ss(6.5, 8.5, length(px - la - (lb - la) * h));
+    col = mix(col, sc.rgb, sc.a * (1.0 - leg));
+  }
+  // bulbs and stars twinkle; a chase of light when he wins
+  float lum = dot(col, vec3(0.3, 0.59, 0.11));
+  float bulb = ss(0.70, 0.95, lum);
+  float tw = 0.75 + 0.5 * vnoise(px * 0.07 + vec2(uT * 2.2, uT * 1.3));
+  float chase = 0.5 + 0.5 * sin(px.x * 0.06 - uT * 14.0);
+  col *= 1.0 + bulb * ((tw - 1.0) * 0.6 + uFlash * chase * 0.9);
+  col += vec3(1.0, 0.75, 0.4) * uFlash * 0.05;
+  gl_FragColor = vec4(col, 1.0);
+}`;
+
+// ---- puppet layers (characters and the bear)
+const VS_PUP = `attribute vec2 aP;
+uniform vec4 uBox; uniform vec2 uPiv; uniform float uRot, uFsY; uniform vec2 uPiv2, uShO; uniform float uRot2;
+uniform vec2 uFeet; uniform vec3 uXf; uniform float uMir, uLean, uJump;
+uniform float uDeform, uWho, uT, uBreath, uTilt, uHair;
+uniform vec2 uView;
+varying vec2 vUV; varying vec2 vO;
+${NOISE}
+void main(){
+  vec2 o = uBox.xy + aP * uBox.zw; vec2 p = o; vUV = aP; vO = o;
+  if (uDeform > 0.5) {
+    if (uWho < 0.5) {         // her
+      float tor = ss(800.0, 430.0, o.y); p.y -= tor * uBreath * 3.0;
+      float head = (1.0 - ss(120.0, 175.0, distance(o, vec2(240.0, 300.0)))) * ss(470.0, 420.0, o.y);
+      head = max(head, ss(440.0, 400.0, o.y) * ss(150.0, 200.0, o.x) * (1.0 - ss(320.0, 360.0, o.x)));
+      p = mix(p, rot(p, vec2(255.0, 430.0), uTilt), head);
+      float hair = (1.0 - ss(110.0, 175.0, o.x)) * ss(230.0, 330.0, o.y) * (1.0 - ss(640.0, 720.0, o.y));
+      float wave = sin(uT * 1.8 - o.y * 0.015) * 0.6 + sin(uT * 3.1 - o.y * 0.03) * 0.4;
+      p.x += hair * (wave * 4.0 - uHair * 14.0) * ss(170.0, 20.0, o.x);
+      p.y += hair * uHair * -6.0;
+      float skirt = ss(900.0, 1240.0, o.y) * (1.0 - ss(1250.0, 1290.0, o.y)); p.x += skirt * sin(uT * 1.4) * 3.0;
+    } else {                  // him
+      float tor = ss(760.0, 300.0, o.y); p.y -= tor * uBreath * 3.2;
+      float head = (1.0 - ss(120.0, 175.0, distance(o, vec2(560.0, 160.0)))) * ss(300.0, 255.0, o.y);
+      p = mix(p, rot(p, vec2(575.0, 275.0), uTilt), head);
+      float curl = (1.0 - ss(100.0, 140.0, o.y)) * ss(420.0, 460.0, o.x); p += curl * vec2(sin(uT * 2.7 + o.x * 0.06), cos(uT * 3.1 + o.y * 0.07)) * 1.6;
+      float shw = (1.0 - ss(60.0, 170.0, distance(o, vec2(480.0, 370.0)))) * ss(265.0, 320.0, o.y);   // the shoulder follows the arm
+      p += shw * uShO;
+    }
+  }
+  p = rot(p, uPiv2, uRot2);   // forearm bends at the elbow first
+  { float d = uPiv.y - p.y; p.y = uPiv.y - (d < 145.0 ? d * uFsY : 145.0 * uFsY + (d - 145.0)); }   // the forearm toward the camera looks shorter; the hand keeps its size
+  p = rot(p, uPiv, uRot);
+  if (uDeform < 0.5) p += uShO;
+  vec2 rel = p - uFeet;
+  rel = rot(rel, vec2(0.0), uLean);
+  rel.x *= uMir; rel.y -= uJump;
+  vec2 s = uXf.xy + rel * uXf.z;
+  gl_Position = vec4(s.x / uView.x * 2.0 - 1.0, 1.0 - s.y / uView.y * 2.0, 0.0, 1.0);
+}`;
+const FS_PUP = `precision highp float;
+uniform sampler2D uTex; uniform vec2 uTexel; uniform float uMir, uRim, uGlow, uAlpha; varying vec2 vUV; varying vec2 vO;
+void main(){
+  vec4 c = texture2D(uTex, vUV);
+  // warm stall lights from the right: a rim on the edges that face the stall
+  float side = uMir > 0.0 ? 1.0 : -1.0;
+  float a1 = texture2D(uTex, vUV + vec2(8.0 * side, -3.0) * uTexel).a;
+  float a2 = texture2D(uTex, vUV + vec2(16.0 * side, -6.0) * uTexel).a;
+  float rim = c.a * (1.0 - min(a1, a2 + 0.3));
+  vec3 col = c.rgb * vec3(0.93, 0.86, 0.92) + vec3(1.0, 0.64, 0.32) * rim * uRim;
+  col += vec3(1.0, 0.85, 0.55) * c.a * uGlow;
+  gl_FragColor = vec4(col, c.a) * uAlpha;
+}`;
+// ---- soft contact shadows
+const VS_BLOB = `attribute vec2 aP; uniform vec4 uR; uniform vec2 uView; varying vec2 vQ;
+void main(){ vQ = aP * 2.0 - 1.0; vec2 s = uR.xy + vQ * uR.zw; gl_Position = vec4(s.x / uView.x * 2.0 - 1.0, 1.0 - s.y / uView.y * 2.0, 0.0, 1.0); }`;
+const FS_BLOB = `precision highp float; uniform float uA; varying vec2 vQ;
+void main(){ float d = length(vQ); float a = uA * (1.0 - smoothstep(0.2, 1.0, d)); gl_FragColor = vec4(vec3(0.05, 0.02, 0.06) * a, a); }`;
+
+let P, M;
+function setupGL() {
+  P = { bg: program(VS_BG, FS_BG), pup: program(VS_PUP, FS_PUP), blob: program(VS_BLOB, FS_BLOB) };
+  M = { quad: grid(1, 1), bg: grid(1, 1), big: grid(26, 60), small: grid(10, 16) };
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+}
+
+// ---------------- state ----------------
+class Spring { constructor(k = 60, d = 9, x = 0) { this.x = x; this.v = 0; this.t = x; this.k = k; this.d = d; }
+  step(dt) { const a = this.k * (this.t - this.x) - this.d * this.v; this.v += a * dt; this.x += this.v * dt; } kick(v) { this.v += v; } }
+const R = {
+  arm: new Spring(70, 11, 0.9), fore: new Spring(70, 11, -0.7), happy: new Spring(30, 9), cheer: new Spring(90, 14), pump: new Spring(140, 9), herL: new Spring(50, 9), herR: new Spring(50, 9), fsG: new Spring(40, 9, 1),
+  mir: new Spring(40, 10, 1), himX: new Spring(30, 9, 565), jumpG: new Spring(120, 8), jumpB: new Spring(120, 8),
+  tiltG: new Spring(30, 7), tiltB: new Spring(30, 7), leanB: new Spring(40, 8), hair: new Spring(16, 2.4), cam: new Spring(6, 5, 560),
+  flash: new Spring(8, 6), nod: new Spring(8, 6), sway: new Spring(6, 4), cup: new Spring(30, 8)
+};
+const st = { phase: 'intro', t0: 0, pt: 0, ball: null, bear: { mode: 'hang', x: 0, y: 0, rot: 0, sc: 1, glow: 0 }, herBX: 451 };
+function setPhase(p) { st.phase = p; st.pt = 0; }
+
+// ---------------- rig math (mirrors the vertex shader) ----------------
+function rot2(p, c, a) { const s = Math.sin(a), k = Math.cos(a), x = p[0] - c[0], y = p[1] - c[1]; return [c[0] + k * x - s * y, c[1] + s * x + k * y]; }
+function xf(who) {     // screen transform of a character
+  const bx = who === 'her' ? st.herBX : R.himX.x;
+  return { x: bx * S - camX(), y: GROUND * S - OY, sc: CS * S };
+}
+function camX() { return clamp(R.cam.x * S - W / 2, 0, camMaxX); }
+function posePt(who, p, layerRot, piv, fs = 1) {   // pose-space point -> screen
+  const fsy = y => { const d = piv[1] - y; return piv[1] - (d < 145 ? d * fs : 145 * fs + (d - 145)); };
+  let q = piv ? rot2([p[0], fsy(p[1])], piv, layerRot) : p;
+  const f = FEET[who]; let rel = [q[0] - f[0], q[1] - f[1]];
+  rel = rot2(rel, [0, 0], who === 'him' ? R.leanB.x : 0);
+  rel[0] *= who === 'him' ? R.mir.x : 1; rel[1] -= who === 'him' ? R.jumpB.x : R.jumpG.x;
+  const t = xf(who); return [t.x + rel[0] * t.sc, t.y + rel[1] * t.sc];
+}
+function shO() { const U = R.arm.x, F = R.fore.x; return [clamp((0.5 - U) * 7, -11, 6), clamp((U - 0.5) * 6, -5, 9) - Math.max(0, -F - 1) * 6]; }
+function armPt(p) { let q = rot2(p, PIV.el, R.fore.x); q = rot2(q, PIV.sh, R.arm.x); const o = shO(); return posePt('him', [q[0] + o[0], q[1] + o[1]]); }
+function handScreen() { return armPt(HAND); }
+function toBg(x, y) { return [(x + camX()) / S, (y + OY) / S]; }
+function toScr(bx, by) { return [bx * S - camX(), by * S - OY]; }
+
+// ---------------- 2D effects ----------------
+const conf = [], hearts = [], sparks = [], motes = [], shards = [];
+for (let i = 0; i < 30; i++) motes.push({ x: Math.random(), y: rnd(0.1, 0.9), z: Math.random(), ph: rnd(0, TAU) });
+function heartPath(g, x, y, s) { g.beginPath(); g.moveTo(x, y + s * 0.3); g.bezierCurveTo(x, y, x - s * 0.5, y, x - s * 0.5, y + s * 0.3);
+  g.bezierCurveTo(x - s * 0.5, y + s * 0.6, x, y + s * 0.8, x, y + s); g.bezierCurveTo(x, y + s * 0.8, x + s * 0.5, y + s * 0.6, x + s * 0.5, y + s * 0.3);
+  g.bezierCurveTo(x + s * 0.5, y, x, y, x, y + s * 0.3); g.fill(); }
+function spawnHearts(x, y, n, big) { for (let i = 0; i < n; i++) hearts.push({ x, y, vx: rnd(-50, 50), vy: rnd(-120, -60), s: rnd(8, 15) * (big ? 1.4 : 1), life: 0, max: rnd(1.6, 2.6), sw: rnd(0, TAU) }); }
+function spawnSparks(x, y, n, col, sp = 140) { for (let i = 0; i < n; i++) { const a = rnd(0, TAU), v = rnd(30, sp); sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.7 - 30, life: 0, max: rnd(0.5, 1.2), s: rnd(1, 2.4), col }); } }
+const CONF_COL = ['#ffd36b', '#ff6b8b', '#7fd3ff', '#b88cff', '#ffffff', '#ff9a4a'];
+function spawnConfetti(x, y, n) { for (let i = 0; i < n; i++) { const a = rnd(-Math.PI * 0.95, -Math.PI * 0.05), v = rnd(180, 460);
+  conf.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: rnd(0, TAU), vr: rnd(-12, 12), w: rnd(6, 11), h: rnd(3, 6), c: CONF_COL[i % CONF_COL.length], life: 0, max: rnd(2.2, 3.6), fl: rnd(0, TAU) }); } }
+
+function drawBall(g, x, y, r, glow, t) {
+  if (glow > 0) { const k = (t * 0.9) % 1; g.strokeStyle = `rgba(255,226,160,${0.6 * glow * (1 - k)})`; g.lineWidth = 1.6; g.beginPath(); g.arc(x, y, r + 6 + k * 26, 0, TAU); g.stroke();
+    const gr = g.createRadialGradient(x, y, 0, x, y, r * 4); gr.addColorStop(0, `rgba(255,236,190,${0.55 * glow})`); gr.addColorStop(1, 'rgba(255,200,120,0)');
+    g.globalCompositeOperation = 'lighter'; g.fillStyle = gr; g.fillRect(x - r * 4, y - r * 4, r * 8, r * 8); g.globalCompositeOperation = 'source-over'; }
+  const b = g.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
+  b.addColorStop(0, '#fffdf6'); b.addColorStop(0.6, '#f1e6d6'); b.addColorStop(1, '#b89c88');
+  g.fillStyle = b; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+  g.strokeStyle = 'rgba(214,80,70,.75)'; g.lineWidth = r * 0.18; g.beginPath(); g.arc(x, y, r * 0.72, -0.6 + t * 6, 1.2 + t * 6); g.stroke();
+}
+
+function drawFX(t, dt) {
+  const g = g2; g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, H);
+  // warm fairground dust
+  g.globalCompositeOperation = 'lighter';
+  for (const m of motes) { m.x += 0.004 * Math.sin(t * 0.3 + m.ph) * dt; m.y -= 0.006 * dt; if (m.y < 0.05) { m.y = 0.95; m.x = Math.random(); }
+    const bl = 0.5 + 0.5 * Math.sin(t * (0.8 + m.z) + m.ph * 3), r = 0.5 + m.z * 1.1, X = m.x * W, Y = m.y * H;
+    const gr = g.createRadialGradient(X, Y, 0, X, Y, r * 5); gr.addColorStop(0, `rgba(255,226,170,${0.6 * bl})`); gr.addColorStop(1, 'rgba(255,180,110,0)'); g.fillStyle = gr; g.fillRect(X - r * 5, Y - r * 5, r * 10, r * 10); }
+  for (let i = shards.length - 1; i >= 0; i--) { const s = shards[i]; s.life += dt; if (s.life > s.max) { shards.splice(i, 1); continue; }
+    s.vy += 260 * dt; s.vx *= 1 - dt * 1.5; s.x += s.vx * dt; s.y += s.vy * dt; s.r += s.vr * dt; const k = 1 - s.life / s.max;
+    g.save(); g.translate(s.x, s.y); g.rotate(s.r); g.scale(1, Math.cos(s.r * 1.7));
+    g.fillStyle = `rgba(230,240,255,${0.35 * k})`; g.strokeStyle = `rgba(255,255,255,${0.8 * k})`; g.lineWidth = 0.8;
+    g.beginPath(); g.moveTo(-s.w, -s.h); g.lineTo(s.w, -s.h * 0.4); g.lineTo(s.w * 0.6, s.h); g.lineTo(-s.w * 0.8, s.h * 0.6); g.closePath(); g.fill(); g.stroke(); g.restore(); }
+  for (let i = sparks.length - 1; i >= 0; i--) { const s = sparks[i]; s.life += dt; if (s.life > s.max) { sparks.splice(i, 1); continue; }
+    s.vy += 70 * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.vx *= 0.97; const a = 1 - s.life / s.max; g.fillStyle = `rgba(${s.col},${a})`; g.beginPath(); g.arc(s.x, s.y, s.s * (0.5 + a), 0, TAU); g.fill(); }
+  g.globalCompositeOperation = 'source-over';
+  // ball
+  const B = st.ball;
+  if (B && B.vis) { const [x, y] = toScr(B.x, B.y); drawBall(g, x, y, Math.max(4, 11 * CS * S * 2.6 * B.sc), B.glow, t); }
+  // confetti
+  for (let i = conf.length - 1; i >= 0; i--) { const c = conf[i]; c.life += dt; if (c.life > c.max || c.y > H + 20) { conf.splice(i, 1); continue; }
+    c.vy += 380 * dt; c.vx *= 0.985; c.vy = Math.min(c.vy, 110 + Math.sin(c.fl + c.life * 5) * 30); c.x += (c.vx + Math.sin(c.life * 4 + c.fl) * 30) * dt; c.y += c.vy * dt; c.r += c.vr * dt;
+    g.save(); g.translate(c.x, c.y); g.rotate(c.r); g.scale(1, Math.abs(Math.sin(c.life * 6 + c.fl)) * 0.8 + 0.2); g.globalAlpha = Math.min(1, (c.max - c.life) * 2);
+    g.fillStyle = c.c; g.fillRect(-c.w / 2, -c.h / 2, c.w, c.h); g.restore(); }
+  // hearts
+  for (let i = hearts.length - 1; i >= 0; i--) { const h = hearts[i]; h.life += dt; if (h.life > h.max) { hearts.splice(i, 1); continue; }
+    h.vy += -10 * dt; h.x += (h.vx + Math.sin(h.life * 3 + h.sw) * 25) * dt; h.y += h.vy * dt; const k = h.life / h.max, a = Math.min(1, h.life * 4) * (1 - k * k);
+    g.fillStyle = `rgba(224,62,80,${a})`; heartPath(g, h.x, h.y, h.s * (0.6 + 0.6 * Math.min(1, h.life * 3))); }
+  // tap rings on the bear when it waits
+  if (st.bear.glow > 0.01) { const [x, y] = bearScreen(); const k = (t * 0.8) % 1; g.strokeStyle = `rgba(255,226,170,${0.55 * st.bear.glow * (1 - k)})`; g.lineWidth = 1.5;
+    g.beginPath(); g.arc(x, y, 30 + k * 34, 0, TAU); g.stroke(); }
+}
+
+// ---------------- story ----------------
+const card = document.getElementById('card'), page = document.getElementById('page'), txt = document.getElementById('txt'), pageH = document.getElementById('pageH'), hintEl = document.getElementById('hint');
+function say(s) { hintEl.textContent = s || ''; hintEl.classList.toggle('on', !!s); }
+let typing = null;
+function typeText(h, s) { pageH.textContent = h; page.classList.add('on'); let i = 0; clearInterval(typing);
+  typing = setInterval(() => { i++; txt.innerHTML = s.slice(0, i) + (i < s.length ? '<i>|</i>' : ''); if (i >= s.length) clearInterval(typing); }, 42); }
+
+function bearScreen() { const b = st.bear; return toScr(b.x + 60 * b.sc, b.y + 85 * b.sc); }   // centre of the bag
+function ballArc(u) {   // from his hand to the cup: a high, soft toss
+  const B = st.ball; const x = lerp(B.x0, CUP[0], u); const y = lerp(B.y0, CUP[1] - 4, u) - Math.sin(Math.PI * u) * 175 - u * u * 0;
+  return [x, y];
+}
+function update(t, dt) {
+  st.pt += dt; const p = st.pt;
+  const idle = Math.sin(t * 1.3);
+  switch (st.phase) {
+    case 'intro':
+      R.cam.t = 560; R.arm.t = 0.9 + idle * 0.03; R.fore.t = -0.7 + idle * 0.04; R.tiltG.t = 0.0;
+      if (p > 0.6 && !st.cardOn) { st.cardOn = 1; card.classList.add('on'); }
+      if (p > 4.4) { card.classList.remove('on'); typeText('I · ATIŞ', TXT[0]); setPhase('aim'); }
+      break;
+    case 'aim':      // he weighs the ball: little practice swings
+      R.arm.t = 0.9 + Math.sin(p * 2.4) * 0.28; R.fore.t = -0.6 + Math.sin(p * 2.4 + 0.6) * 0.22; R.leanB.t = Math.sin(p * 2.4) * 0.012; R.tiltB.t = -0.03; R.tiltG.t = 0.05;
+      if (p > 3.4) setPhase('windup');
+      break;
+    case 'windup':   // underhand toss: the arm swings down and back...
+      R.arm.k = 26; R.arm.t = 1.6; R.fore.k = 26; R.fore.t = 0.35; R.leanB.t = -0.04; R.jumpB.t = -5;
+      if (p > 0.9) { R.arm.k = 260; R.arm.d = 20; R.arm.t = -0.12; R.fore.k = 220; R.fore.d = 18; R.fore.t = 0.0; R.leanB.t = 0.06; R.jumpB.t = 0; setPhase('swing'); }
+      break;
+    case 'swing':    // ...and forward toward the cup; the ball leaves his hand
+      if (!st.ball && R.arm.x < 0.3) { const [hx, hy] = handScreen(); const [bx, by] = toBg(hx, hy);
+        st.ball = { x: bx, y: by, x0: bx, y0: by, u: 0, vis: true, glow: 0, sc: 1 }; R.cam.t = 860; }
+      if (st.ball) { const B = st.ball; B.u = Math.min(0.84, B.u + dt * 0.62 * (1 - B.u / 0.95)); [B.x, B.y] = ballArc(B.u);
+        if (B.u > 0.8) { setPhase('hover'); R.arm.k = 70; R.arm.d = 11; R.arm.t = -0.05; R.fore.k = 70; R.fore.d = 11; R.fore.t = 0.05; R.leanB.t = 0.03; } }
+      break;
+    case 'hover': {  // slow motion: the ball floats over the cup and waits for her finger
+      const B = st.ball; B.u = Math.min(0.86, B.u + dt * 0.012); [B.x, B.y] = ballArc(B.u); B.y += Math.sin(t * 2.2) * 2.5; B.glow = Math.min(1, B.glow + dt * 1.5);
+      if (p > 0.8 && !st.hinted) { st.hinted = 1; say('Topa dokun ✦'); }
+      R.tiltG.t = 0.04 + Math.sin(t * 1.7) * 0.02; R.jumpG.t = Math.abs(Math.sin(t * 5)) * 3;
+      break; }
+    case 'drop': {
+      const B = st.ball; B.glow = Math.max(0, B.glow - dt * 3); B.u = Math.min(1, B.u + dt * 1.4); [B.x, B.y] = ballArc(B.u);
+      if (B.u >= 1 && B.vis) { B.vis = false; R.cheer.t = 1; R.jumpB.kick(160); R.cup.kick(30); const [cx, cy] = toScr(CUP[0], CUP[1]); spawnSparks(cx, cy, 30, '255,226,160', 180); spawnConfetti(cx, cy - 10, 220);
+        R.flash.t = 1; R.nod.t = 1; R.sway.t = 1; setTimeout(() => { R.flash.t = 0.25; R.nod.t = 0; }, 3200); setTimeout(() => R.sway.t = 0, 4000); }
+      if (p > 1.2) { R.cam.t = 548; setPhase('cheer'); typeText('II · SEVİNÇ', TXT[1]); }
+      break; }
+    case 'cheer': {  // he punches the air, she throws her arms open; both bounce
+      const b = Math.abs(Math.sin(p * 6.2));
+      R.pump.t = Math.sin(p * 12) * 0.16 * (p < 3.2 ? 1 : 0); R.jumpB.t = b * 16 * (p < 3 ? 1 : 0); R.leanB.t = -0.04;
+      R.herL.t = -1.05 + Math.sin(p * 9) * 0.08; R.herR.t = 0.95 - Math.sin(p * 9) * 0.08; R.jumpG.t = Math.abs(Math.sin(p * 6.2 + 1)) * 13 * (p < 3 ? 1 : 0);
+      R.tiltG.t = 0.08; R.tiltB.t = 0.06; if (p < 0.1) { R.hair.kick(-2.5); }
+      if (Math.random() < dt * 4 && p < 2.6) { const [x, y] = posePt('her', [250, 260]); spawnHearts(x, y, 1, false); }
+      if (p > 3.4) R.cheer.t = 0;
+      if (p > 3.6) { R.herL.t = 0; R.herR.t = 0; R.arm.k = 60; R.fore.k = 60; R.arm.t = 0.55; R.fore.t = -0.45; R.jumpB.t = 0; R.jumpG.t = 0; setPhase('bearFall'); R.cam.t = 860; }
+      break; }
+    case 'bearFall': {   // the vendor unhooks the bear: it floats down to his open hand
+      const b = st.bear;
+      if (p < 1.0) { b.rot = Math.sin(p * 20) * 0.12 * (1 - p); }
+      else { if (b.mode === 'hang') { b.mode = 'fly'; b.fx = b.x; b.fy = b.y; R.arm.k = 70; R.arm.t = 0.5; R.fore.t = -0.4; spawnSparks(...toScr(BEAR_TOP[0], BEAR_TOP[1] + 10), 16, '255,236,190'); }
+        const u = easeIO(clamp((p - 1.0) / 2.3)); const [hx, hy] = toBg(...handScreen());
+        const tx = hx - 60 * b.sc, ty = hy - 120 * b.sc;
+        b.x = lerp(b.fx, tx, u); b.y = lerp(b.fy, ty, u) - Math.sin(Math.PI * u) * 60; b.rot = Math.sin(u * 9) * 0.25 * (1 - u); b.sc = lerp(1, 0.85, u);
+        R.cam.t = lerp(860, 640, u);
+        if (Math.random() < dt * 25) { const [x, y] = bearScreen(); sparks.push({ x: x + rnd(-15, 15), y: y + rnd(-15, 15), vx: rnd(-10, 10), vy: rnd(-5, 20), life: 0, max: 0.8, s: 1.4, col: '255,236,190' }); }
+        if (u >= 1) { b.mode = 'held'; setPhase('turn'); } }
+      break; }
+    case 'turn': {     // he turns to her and offers the bear
+      R.mir.t = -1; R.himX.t = 612; R.arm.t = 0.85; R.fore.t = -0.35; R.tiltB.t = 0.16; R.tiltG.t = -0.02; R.cam.t = 560;
+      R.herL.t = 0.28; R.herR.t = 0.42;
+      if (p > 1.6 && !st.hint2) { st.hint2 = 1; st.bear.glow = 1; say('Ayıcığı al ✦'); typeText('III · HEDİYE', TXT[2]); }
+      break; }
+    case 'give': {     // the bear passes to her; she hugs it
+      const b = st.bear; const u = easeIO(clamp(p / 1.1));
+      const [hx, hy] = posePt('her', [275, 545]); const [tx, ty] = toBg(hx, hy);
+      if (!st.popped) { b.x = lerp(b.gx, tx - 60 * 0.72, u); b.y = lerp(b.gy, ty - 85 * 0.72, u); b.sc = lerp(b.sc0, 0.72, u); b.rot = lerp(b.rot, 0, u); }
+      R.happy.t = 0; R.arm.t = 1.3; R.fore.t = -0.15; R.herL.t = p < 0.7 ? 0.35 : HOLD.L; R.herR.t = p < 0.7 ? 0.55 : HOLD.R; R.fsG.t = p < 0.5 ? 1 : HOLD.fs; R.tiltG.t = 0.2; R.tiltB.t = 0.24;
+      // the bag reaches her hands: the cellophane bursts open and the bear comes out
+      if (p > 1.1 && !st.popped) { st.popped = 1; st.popT = 0; b.mode = 'hold'; R.hair.kick(-1.5);
+        const [x, y] = bearScreen();
+        spawnSparks(x, y, 14, '255,240,205', 170); spawnSparks(x, y, 8, '225,238,255', 210);
+        for (let i = 0; i < 9; i++) { const a = rnd(0, TAU), v = rnd(60, 190); shards.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.8 - 60, r: rnd(0, TAU), vr: rnd(-9, 9), w: rnd(4, 9), h: rnd(2, 5), life: 0, max: rnd(0.9, 1.5) }); } }
+      if (st.popped) { st.popT += dt; st.bagA = clamp(1 - st.popT / 0.28); st.b2A = clamp((st.popT - 0.08) / 0.3); b.sc = 0.72 * (1 + 0.25 * (1 - st.bagA));
+        if (st.popT > 0.12 && !st.hugged) { st.hugged = 1; const [x, y] = posePt('her', [250, 300]); spawnHearts(x, y, 12, true); } }
+      if (p > 1.4) { R.jumpG.t = Math.abs(Math.sin(p * 5)) * 6 * (p < 2.7 ? 1 : 0); }
+      if (p > 3.0 && !st.endHint) { st.endHint = 1; say('Devam etmek için dokun ✦'); st.canNext = 1; }
+      if (st.hugged && Math.random() < dt * 1.2) { const [x, y] = posePt('her', [250, 330]); spawnHearts(x, y, 1, false); }
+      break; }
+  }
+  // when held, the bear rides on his hand
+  const b = st.bear;
+  if (b.mode === 'held' && st.phase !== 'give') { const [hx, hy] = toBg(...handScreen()); b.x = hx - 60 * b.sc; b.y = hy - 125 * b.sc; b.rot = Math.sin(t * 2) * 0.05; }
+  if (b.mode === 'hang') { b.x = BEAR_BOX[0]; b.y = BEAR_BOX[1]; if (st.phase !== 'bearFall') b.rot = Math.sin(t * 1.3 + 1) * 0.045 * (1 + R.sway.x * 3); }
+}
+function tap(x, y) {
+  if (st.canNext && parent !== window) { st.canNext = 0; say(''); parent.postMessage({ scene: 'next' }, '*'); return; }
+  if (st.phase === 'hover' && st.ball) { const [bx, by] = toScr(st.ball.x, st.ball.y);
+    if (Math.hypot(x - bx, y - by) < 60) { say(''); setPhase('drop'); spawnSparks(bx, by, 10, '255,236,200'); return; } }
+  if (st.phase === 'turn' && st.bear.glow > 0.5) { const [bx, by] = bearScreen();
+    if (Math.hypot(x - bx, y - by) < 75) { say(''); st.bear.glow = 0; st.bear.gx = st.bear.x; st.bear.gy = st.bear.y; st.bear.sc0 = st.bear.sc; setPhase('give'); return; } }
+  // anywhere else: a little sparkle, and taps on the two of them get a reaction
+  const [hx, hy] = posePt('her', [240, 300]), [mx, my] = posePt('him', [560, 160]);
+  if (Math.hypot(x - hx, y - hy) < 70) { R.hair.kick(-2.6); R.tiltG.kick(1.2); spawnHearts(hx, hy - 20, 5, false); return; }
+  if (Math.hypot(x - mx, y - my) < 70) { R.tiltB.kick(-1.2); spawnHearts(mx, my - 20, 5, false); return; }
+  spawnSparks(x, y, 8, '255,220,170');
+}
+addEventListener('pointerdown', e => tap(e.clientX, e.clientY));
+addEventListener('resize', resize);
+
+// ---------------- draw ----------------
+function drawLayer(name, who, rot, piv, deform, extra = {}) {
+  const u = P.pup.u, b = BOX[name], t = xf(who), T = TEX[name];
+  gl.uniform1i(u.uTex, T.unit); gl.uniform2f(u.uTexel, 1 / T.w, 1 / T.h);
+  gl.uniform4f(u.uBox, b[0], b[1], b[2], b[3]); gl.uniform2f(u.uPiv, piv ? piv[0] : 0, piv ? piv[1] : 0); gl.uniform1f(u.uRot, rot || 0);
+  gl.uniform2f(u.uFeet, FEET[who][0], FEET[who][1]); gl.uniform3f(u.uXf, t.x, t.y, t.sc);
+  gl.uniform1f(u.uMir, who === 'him' ? R.mir.x : 1); gl.uniform1f(u.uLean, who === 'him' ? R.leanB.x : 0); gl.uniform1f(u.uJump, who === 'him' ? R.jumpB.x : R.jumpG.x);
+  gl.uniform1f(u.uDeform, deform ? 1 : 0); gl.uniform1f(u.uWho, who === 'him' ? 1 : 0);
+  gl.uniform1f(u.uRim, name === 'face2' ? 0 : name === 'up' || name === 'fore' ? 0.2 : 0.55); gl.uniform1f(u.uGlow, 0); gl.uniform1f(u.uAlpha, extra.alpha ?? 1);
+  const m = name === 'her' || name === 'him' || name === 'cheerB' ? M.big : M.small; bindGrid(m); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, 0);
+}
+function drawBear(t) {
+  const b = st.bear, u = P.pup.u, T = TEX.bear;
+  gl.uniform1i(u.uTex, T.unit); gl.uniform2f(u.uTexel, 1 / T.w, 1 / T.h);
+  gl.uniform4f(u.uBox, 0, 0, BEAR_BOX[2], BEAR_BOX[3]); gl.uniform2f(u.uPiv, BEAR_TOP[0] - BEAR_BOX[0], 6); gl.uniform1f(u.uRot, b.rot);
+  gl.uniform2f(u.uFeet, 0, 0); const [sx, sy] = toScr(b.x, b.y); gl.uniform3f(u.uXf, sx, sy, S * b.sc);
+  gl.uniform1f(u.uMir, 1); gl.uniform1f(u.uLean, 0); gl.uniform1f(u.uJump, 0); gl.uniform1f(u.uDeform, 0); gl.uniform1f(u.uRim, 0.0);
+  gl.uniform1f(u.uGlow, b.glow * (0.12 + 0.1 * Math.sin(t * 4))); gl.uniform1f(u.uAlpha, st.popped ? st.bagA : 1);
+  bindGrid(M.small); gl.drawElements(gl.TRIANGLES, M.small.n, gl.UNSIGNED_SHORT, 0);
+}
+function holdPose() {   // the bear's armpits sit on her two hands
+  const a = posePt('her', HOLD.tipL, R.herL.x, PIV.herL, R.fsG.x), c = posePt('her', HOLD.tipR, R.herR.x, PIV.herR, R.fsG.x);
+  const d = Math.hypot(c[0] - a[0], c[1] - a[1]);
+  return { x: (a[0] + c[0]) / 2, y: (a[1] + c[1]) / 2, rot: Math.atan2(c[1] - a[1], c[0] - a[0]), sc: clamp(d * 1.0 / (HOLD.torso * S), 0.7, 0.95) };
+}
+function drawBear2(t) {   // the bear out of its bag, held under the arms
+  const u = P.pup.u, T = TEX.bear2, h = holdPose(), an = HOLD.anchor;
+  gl.uniform1i(u.uTex, T.unit); gl.uniform2f(u.uTexel, 1 / T.w, 1 / T.h);
+  gl.uniform4f(u.uBox, 0, 0, HOLD.w, HOLD.h); gl.uniform2f(u.uPiv, an[0], an[1]); gl.uniform1f(u.uRot, h.rot * 0.4 + Math.sin(t * 2.3) * 0.04);
+  gl.uniform2f(u.uFeet, an[0], an[1]); gl.uniform3f(u.uXf, h.x, h.y + 2 * S, S * h.sc);
+  gl.uniform1f(u.uMir, 1); gl.uniform1f(u.uLean, 0); gl.uniform1f(u.uJump, 0); gl.uniform1f(u.uDeform, 0); gl.uniform1f(u.uRim, 0.35);
+  gl.uniform1f(u.uGlow, 0.18 * (1 - st.b2A) ); gl.uniform1f(u.uAlpha, st.b2A || 0);
+  bindGrid(M.small); gl.drawElements(gl.TRIANGLES, M.small.n, gl.UNSIGNED_SHORT, 0);
+}
+function blob(x, y, rx, ry, a) { gl.useProgram(P.blob.p); bindGrid(M.quad); gl.uniform4f(P.blob.u.uR, x, y, rx, ry); gl.uniform2f(P.blob.u.uView, W, H); gl.uniform1f(P.blob.u.uA, a);
+  gl.drawElements(gl.TRIANGLES, M.quad.n, gl.UNSIGNED_SHORT, 0); }
+let last = 0;
+function frame(ms) {
+  const t = ms / 1000, dt = Math.min(0.05, last ? t - last : 0.016); last = t;
+  for (const k in R) R[k].step(dt);
+  update(t, dt);
+  gl.clearColor(0.07, 0.04, 0.1, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+  // background
+  gl.useProgram(P.bg.p); bindGrid(M.bg); const ub = P.bg.u;
+  gl.uniform1i(ub.uTex, TEX.bg.unit); gl.uniform1i(ub.uShip, TEX.ship.unit); gl.uniform1f(ub.uS, S); gl.uniform1f(ub.uCX, camX()); gl.uniform1f(ub.uOY, OY); gl.uniform2f(ub.uView, W, H); gl.uniform1f(ub.uT, t);
+  gl.uniform1f(ub.uFlash, R.flash.x); gl.uniform1f(ub.uSway, R.sway.x); gl.uniform1f(ub.uNod, R.nod.x); gl.uniform1f(ub.uCupJig, clamp(Math.abs(R.cup.x) / 10));
+  gl.drawElements(gl.TRIANGLES, M.bg.n, gl.UNSIGNED_SHORT, 0);
+  // the bear while it hangs or flies sits behind the two of them
+  gl.useProgram(P.pup.p); gl.uniform2f(P.pup.u.uView, W, H); gl.uniform1f(P.pup.u.uT, t); gl.uniform1f(P.pup.u.uFsY, 1); gl.uniform1f(P.pup.u.uRot2, 0); gl.uniform2f(P.pup.u.uShO, 0, 0);
+  if (st.bear.mode === 'hang' || st.bear.mode === 'fly') drawBear(t);
+  // contact shadows
+  const fG = posePt('her', [195, 1490]), fB = posePt('him', [540, 1490]);
+  blob(fG[0], fG[1], 70 * S * CS * 2.2, 16 * S * CS * 2.2, 0.45 * (1 - clamp(R.jumpG.x / 30) * 0.5));
+  blob(fB[0], fB[1], 90 * S * CS * 2.2, 18 * S * CS * 2.2, 0.45 * (1 - clamp(R.jumpB.x / 30) * 0.5));
+  gl.useProgram(P.pup.p);
+  const drawHim = () => {
+    gl.uniform1f(P.pup.u.uBreath, 0.5 + 0.5 * Math.sin(t * TAU / 4.9 + 1)); gl.uniform1f(P.pup.u.uTilt, R.tiltB.x + Math.sin(t * 0.4) * 0.015); gl.uniform1f(P.pup.u.uHair, 0);
+    const ch = clamp(R.cheer.x);
+    if (ch > 0.01) {   // the drawn celebration: laughing, fist in the air; the fist pumps at the elbow
+      gl.uniform2f(P.pup.u.uShO, 0, 0); gl.uniform1f(P.pup.u.uTilt, 0);
+      drawLayer('cheerB', 'him', 0, null, false, { alpha: ch });
+      drawLayer('cheerF', 'him', R.pump.x, [868, 318], false, { alpha: ch });
+      gl.uniform1f(P.pup.u.uTilt, R.tiltB.x + Math.sin(t * 0.4) * 0.015);
+      if (ch > 0.99) return;
+    }
+    const pa = 1 - ch;
+    const so = shO(); gl.uniform2f(P.pup.u.uShO, so[0], so[1]);
+    drawLayer('him', 'him', 0, null, true, { alpha: pa });
+    if (R.happy.x > 0.01) drawLayer('face2', 'him', 0, null, true, { alpha: clamp(R.happy.x) * pa });   // his face breaks into a laugh
+    gl.uniform1f(P.pup.u.uTilt, 0); drawLayer('up', 'him', R.arm.x, PIV.sh, false, { alpha: pa });
+    gl.uniform2f(P.pup.u.uPiv2, PIV.el[0], PIV.el[1]); gl.uniform1f(P.pup.u.uRot2, R.fore.x); drawLayer('fore', 'him', R.arm.x, PIV.sh, false, { alpha: pa }); gl.uniform1f(P.pup.u.uRot2, 0); gl.uniform2f(P.pup.u.uShO, 0, 0);
+    if (st.bear.mode === 'held') { gl.useProgram(P.pup.p); drawBear(t); }
+  };
+  const drawHer = () => {
+    gl.uniform2f(P.pup.u.uShO, 0, 0);
+    gl.uniform1f(P.pup.u.uBreath, 0.5 + 0.5 * Math.sin(t * TAU / 4.2)); gl.uniform1f(P.pup.u.uTilt, R.tiltG.x + Math.sin(t * 0.45) * 0.02); gl.uniform1f(P.pup.u.uHair, R.hair.x * 0.15);
+    drawLayer('her', 'her', 0, null, true);
+    if (st.popped) { drawBear2(t); if (st.bagA > 0.01) drawBear(t); }
+    gl.uniform1f(P.pup.u.uTilt, 0);
+    gl.uniform1f(P.pup.u.uFsY, R.fsG.x); drawLayer('herL', 'her', R.herL.x, PIV.herL, false); drawLayer('herR', 'her', R.herR.x, PIV.herR, false); gl.uniform1f(P.pup.u.uFsY, 1);
+  };
+  if (R.mir.t < 0) { drawHer(); drawHim(); } else { drawHim(); drawHer(); }
+  drawFX(t, dt);
+  requestAnimationFrame(frame);
+}
+resize(); setupGL();
+Promise.all(Object.keys(A).map(loadTex)).then(() => { window.READY = true;
+  // inside the book: wait for the page to be turned to us; on its own: start at once
+  if (parent !== window) { addEventListener('message', e => { if ((e.data || {}).scene === 'start' && !window.STARTED) { window.STARTED = 1; requestAnimationFrame(frame); } }); parent.postMessage({ scene: 'ready' }, '*'); }
+  else requestAnimationFrame(frame); });
+window.dbg = { st, R, setPhase, handScreen, toScr, posePt, bearScreen };
+</script>
+</body>
+</html>

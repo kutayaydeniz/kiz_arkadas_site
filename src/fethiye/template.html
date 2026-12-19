@@ -555,6 +555,7 @@ function hitChar(x, y) {
 let tpx = 0, px = 0;
 const hintEl = document.getElementById('hint');
 function say(s) { hintEl.textContent = s; hintEl.classList.toggle('on', !!s); }
+const TF = matchMedia('(pointer: coarse)').matches ? 1.5 : 1;   // a fingertip is less exact than a mouse: wider targets on touch screens
 function tap(x, y, now) {
   if (st.phase === 'fireflies') return;
   const who = hitChar(x, y);
@@ -568,7 +569,7 @@ function tap(x, y, now) {
   }
   // lantern = the chapter's object
   const lx = LANTERN[0] * S - st.cam, ly = LANTERN[1] * S - OY;
-  if (Math.hypot(x - lx, y - ly) < Math.max(34, 60 * S) && st.phase === 'rest') { lightLantern(now); return; }
+  if (Math.hypot(x - lx, y - ly) < Math.max(34, 60 * S) * TF && st.phase === 'rest') { lightLantern(now); return; }
   const hz = HZ * S - OY, wallTop = 726 * S - OY;
   if (y > hz + 2 && y < wallTop) {               // the sea
     const bx = (x + st.cam * PAR_FAR) / S, by = (y + OY) / S;
@@ -583,6 +584,9 @@ function tap(x, y, now) {
 }
 let rip = { x: -999, y: -999, t0: -99 };
 addEventListener('pointerdown', e => { tap(e.clientX, e.clientY, performance.now() / 1000); });
+// taps the book passes on (a phone browser can send a touch to the book instead of to this page), and touch for browsers without pointer events
+addEventListener('message', e => { const m = e.data || {}; if (m.scene === 'tap') tap(m.x, m.y, performance.now() / 1000); });
+if (!window.PointerEvent) addEventListener('touchstart', e => { const t = e.changedTouches[0]; tap(t.clientX, t.clientY, performance.now() / 1000); }, { passive: true });
 addEventListener('pointermove', e => { if (e.pointerType === 'mouse') tpx = (e.clientX / W - 0.5) * 2; });
 addEventListener('deviceorientation', e => { if (e.gamma != null) tpx = clamp(e.gamma / 25, -1, 1); });
 addEventListener('resize', () => {

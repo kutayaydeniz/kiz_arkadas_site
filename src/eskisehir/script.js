@@ -448,10 +448,11 @@ function update(t, dt) {
 }
 function onHim(x, y) { const [a, b] = ptScr(him, him.to, [IMW * 0.12, 60]), [c, d] = ptScr(him, him.to, [IMW * 0.9, 1400]); return x > Math.min(a, c) - 20 && x < Math.max(a, c) + 20 && y > b - 20 && y < d + 10; }
 function onHer(x, y) { const [a, b] = ptScr(her, her.to, [200, 30]), [c, d] = ptScr(her, her.to, [760, 1400]); return x > a - 25 && x < c + 25 && y > b - 20 && y < d + 10; }
+const TF = matchMedia('(pointer: coarse)').matches ? 1.5 : 1;   // a fingertip is less exact than a mouse: wider targets on touch screens
 function tap(x, y) {
   if (st.canNext && parent !== window) { st.canNext = 0; say(''); parent.postMessage({ scene: 'next' }, '*'); return; }
   if (st.phase === 'aim') { const [bx, by] = toScr(st.ball.x, st.ball.y);
-    if (Math.hypot(x - bx, y - by) < 70 || onHim(x, y)) { say(''); const b = st.ball; b.glow = 0; b.fly = 0; b.hit = 0; st.a10 = st.a1; st.a20 = st.a2; st.trail = [];
+    if (Math.hypot(x - bx, y - by) < 70 * TF || onHim(x, y)) { say(''); const b = st.ball; b.glow = 0; b.fly = 0; b.hit = 0; st.a10 = st.a1; st.a20 = st.a2; st.trail = [];
       setPhase('throw'); coupleShot(1, (HER_X + HIM_X) / 2 + (W < H ? 15 : -15)); return; } }
   if (st.phase === 'revenge' && onHer(x, y)) { say(''); show(her, 'run', 0.12); show(him, 'catch', 0.35); him.lean.t = 0; st.runX0 = her.x; st.lastStep = -1; setPhase('run'); return; }
   if (st.phase !== 'run' && st.phase !== 'dip' && st.phase !== 'intro') {
@@ -464,6 +465,9 @@ function tap(x, y) {
     rings.push({ x, y, r0: 3, r1: 26 * S, fl: 0.32, life: 0, max: 0.6, w: 1.5, a: 0.6, col: '235,240,255' }); return; }
 }
 addEventListener('pointerdown', e => { ptr.vx = 0; ptr.vy = 0; ptr.x = e.clientX; ptr.y = e.clientY; ptr.t = performance.now() / 1000; tap(e.clientX, e.clientY); });
+// taps the book passes on (a phone browser can send a touch to the book instead of to this page), and touch for browsers without pointer events
+addEventListener('message', e => { const m = e.data || {}; if (m.scene === 'tap') tap(m.x, m.y, performance.now() / 1000); });
+if (!window.PointerEvent) addEventListener('touchstart', e => { const t = e.changedTouches[0]; tap(t.clientX, t.clientY, performance.now() / 1000); }, { passive: true });
 addEventListener('pointermove', e => { const now = performance.now() / 1000, dt = Math.max(0.008, now - ptr.t);
   if (e.buttons || e.pointerType === 'touch' || now - ptr.t < 0.3) { ptr.vx = (e.clientX - ptr.x) / dt; ptr.vy = (e.clientY - ptr.y) / dt; ptr.t = now; } ptr.x = e.clientX; ptr.y = e.clientY; });
 addEventListener('resize', resize);

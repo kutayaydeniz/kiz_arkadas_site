@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,viewport-fit=cover,user-scalable=no,interactive-widget=overlays-content">
+<script>/* no zooming: iPhone Safari ignores user-scalable=no, so pinch and double-tap are stopped here */for(const ev of ['gesturestart','gesturechange','gestureend'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault()},{passive:false});document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});</script>
+<meta name="theme-color" content="#120c10">
+<title>Bölüm V · Oyuncakçı</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,500;1,600&display=swap" rel="stylesheet">
+<style>
+  html,body{margin:0;height:100%;background:#0c0a12;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+  #gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+  #card{position:fixed;left:0;right:0;top:13%;text-align:center;z-index:4;pointer-events:none;color:#fff1de;
+    text-shadow:0 2px 18px rgba(20,10,30,.75),0 0 2px rgba(20,10,30,.5);opacity:0;transition:opacity 1.6s ease}
+  #card .k{font:600 13px/1 'Cormorant Garamond',Georgia,serif;letter-spacing:.55em;text-indent:.55em;opacity:.9}
+  #card .t{font:italic 500 54px/1.05 'Cormorant Garamond',Georgia,serif;margin:10px 0 8px;letter-spacing:.02em}
+  #card .o{width:0;height:1px;margin:0 auto;background:linear-gradient(90deg,transparent,#ffe2b8,transparent);transition:width 2.2s ease .4s}
+  #card .s{font:italic 400 17px/1.3 'Cormorant Garamond',Georgia,serif;margin-top:10px;opacity:.85}
+  #card.on{opacity:1} #card.on .o{width:170px}
+  #page{position:fixed;left:50%;top:calc(max(12px,env(safe-area-inset-top)) + 44px);transform:translate(-50%,-10px);width:min(92vw,520px);box-sizing:border-box;z-index:4;
+    pointer-events:none;opacity:0;transition:opacity 1.2s ease,transform 1.2s ease;
+    padding:10px 14px 10px;border-radius:3px;color:#3a2318;
+    background:linear-gradient(180deg,rgba(255,244,226,.93),rgba(248,230,204,.93));
+    box-shadow:0 10px 40px rgba(20,8,30,.5),inset 0 0 0 1px rgba(147,74,41,.25),inset 0 0 30px rgba(194,100,51,.12)}
+  #page.on{opacity:1;transform:translate(-50%,0)}
+  #page .h{font:600 11px/1 'Cormorant Garamond',Georgia,serif;letter-spacing:.35em;color:#934a29;margin-bottom:8px}
+  #page .b{font:italic 400 clamp(16px,4.6vw,19px)/1.28 'Cormorant Garamond',Georgia,serif;min-height:2.6em}
+  #page .b i{font-style:normal;opacity:0;animation:cur .9s steps(2) infinite}
+  @keyframes cur{50%{opacity:.7}}
+  #hint{position:fixed;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));text-align:center;z-index:4;pointer-events:none;padding:0 8px;
+    font:italic 500 17px 'Cormorant Garamond',Georgia,serif;color:#fff1de;text-shadow:0 1px 4px #170e19,0 0 10px #170e19;opacity:0;transition:opacity 1s}
+  #hint.on{opacity:.95}
+  /* the hidden box her phone's keyboard writes into; what she writes is drawn on the hologram page */
+  #final{position:fixed;inset:0;z-index:4;display:flex;flex-direction:column;justify-content:center;align-items:center;pointer-events:none;
+    padding:calc(env(safe-area-inset-top) + 40px) 26px calc(env(safe-area-inset-bottom) + 40px);text-align:center;color:#fff3e2;
+    text-shadow:0 0 18px rgba(255,190,120,.55),0 2px 10px rgba(10,6,20,.9)}
+  #final p{margin:0;font:italic 400 clamp(19px,5.4vw,24px)/1.45 'Cormorant Garamond',Georgia,serif;opacity:0;transform:translateY(8px);filter:blur(4px);
+    transition:opacity 2.4s ease,transform 2.4s ease,filter 2.4s ease}
+  #final p.gap{height:.8em}
+  #final p.first{font-weight:600;font-size:clamp(23px,6.4vw,29px);letter-spacing:.02em;margin-bottom:.2em}
+  #final p.last{font-weight:600;font-size:clamp(30px,8.6vw,40px);color:#ffd9ae;margin-top:.3em}
+  #final p.on{opacity:1;transform:none;filter:none}
+  #ta{position:fixed;left:8px;top:8px;width:60px;height:36px;opacity:0;z-index:1;font-size:16px;border:0;padding:0;resize:none;color:transparent;background:transparent;caret-color:transparent}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<textarea id="ta" autocomplete="off" autocorrect="on" spellcheck="false" maxlength="900"></textarea>
+<div id="card"><div class="k">BÖLÜM V</div><div class="t">Oyuncakçı</div><div class="o"></div><div class="s">en uzun gecenin dükkânı</div></div>
+<div id="page"><div class="h" id="pageH">OYUNCAKÇI · GECE YARISI</div><div class="b" id="txt"></div></div>
+<div id="hint"></div>
+<div id="final"></div>
+<script>
+'use strict';
+// ======================================================================
+//  The last chapter. A toy shop at midnight, drawn by a small ray tracer written in Python
+//  (numpy: boxes, cylinders, cones and ellipsoids in metres, every lamp a real light) and
+//  stored as short videos of 270 x 584 dots. This page plays them as a game: she wakes the toys
+//  one by one, then the red book on the rug comes to her and opens as a page of light she can
+//  write on. The dot finish (soft round dots, bloom, grain) is made here, live, by a shader.
+// ======================================================================
+const META = __META__;
+const DW = META.W, DH = META.H, ORDER = META.order, FPS = META.fps;
+const ORIGIN = (() => { try { return parent !== window ? parent.location.origin : location.origin; } catch (e) { return location.origin; } })();
+const BASE = (() => { try { return (parent !== window ? parent.location.origin : location.origin) + '/oyuncakci/'; } catch (e) { return location.origin + '/oyuncakci/'; } })();
+const TF = matchMedia('(pointer: coarse)').matches ? 1.5 : 1;
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const ease = x => { x = clamp(x); return x * x * (3 - 2 * x); };
+const rnd = (a, b) => a + Math.random() * (b - a);
+
+// ---------------- words ----------------
+const TXT = {
+  intro: 'Gece yarısı, şehrin en eski oyuncakçısı. Bütün oyuncaklar uyuyor; ama bu gece yılın en uzun gecesi ve hepsi seni bekliyor.',
+  half: 'Bak, sen dokundukça dükkân ısınıyor.',
+  awake: 'Hepsi senin için uyandı. Halının üstündeki kırmızı kitap da seni bekliyor.',
+};
+const PAGES = [
+  { title: 'Yeni yıldan dilediklerim', empty: '2027 sana neler getirsin? Dokun ve yaz…' },
+  { title: 'Yazmak istediklerim', empty: 'Aklından, kalbinden geçen her şey… Dokun ve yaz…' },
+];
+const FINAL = [
+  '21 Aralık. Yılın en uzun gecesi.',
+  '',
+  'Bu gece karanlık her geceden uzun sürecek.',
+  'Ama ben artık geceleri saymıyorum;',
+  'seninle geçen her gece bana kısa geliyor.',
+  '',
+  'Yarından sonra güneş her gün',
+  'biraz daha erken doğacak.',
+  'Sana olan sevgim de böyle:',
+  'hiç geri dönmeyen, her gün biraz daha',
+  'uzayan bir aydınlık.',
+  '',
+  'Kaldığımız sayfadan devam ediyoruz.',
+  'Bu kitabın son sayfası yok.',
+  '',
+  'Seni seviyorum.',
+];
+
+// ---------------- the picture: WebGL ----------------
+const cv = document.getElementById('gl');
+const gl = cv.getContext('webgl', { alpha: false, antialias: false, premultipliedAlpha: false, preserveDrawingBuffer: false });
+let W = 0, H = 0, DPR = 1, S = 1, OX = 0, OY = 0;     // S: css px per dot; OX, OY: where dot (0,0) is, in css px
+function resize() {
+  DPR = Math.min(3, devicePixelRatio || 1); W = innerWidth; H = innerHeight;
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  S = Math.max(W / DW, H / DH); OX = (W - DW * S) / 2; OY = (H - DH * S) / 2;
+  if (OY > 0) OY = 0;               // a short screen: keep the shop's floor and lose a little ceiling
+  if (H < DH * S) OY = Math.max(H - DH * S, (H - DH * S) * 0.35);
+}
+resize();
+const VS = 'attribute vec2 aP; varying vec2 vUV; void main(){ vUV = aP; gl_Position = vec4(aP * 2.0 - 1.0, 0.0, 1.0); }';
+function prog(fs) {
+  const mk = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+  const p = gl.createProgram(); gl.attachShader(p, mk(gl.VERTEX_SHADER, VS)); gl.attachShader(p, mk(gl.FRAGMENT_SHADER, 'precision highp float; varying vec2 vUV;\n' + fs));
+  gl.bindAttribLocation(p, 0, 'aP'); gl.linkProgram(p); const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i); u[a.name] = gl.getUniformLocation(p, a.name); }
+  return { p, u };
+}
+// 1. the two videos (cross-fading when the scene jumps), dimmed while the page of light is up
+const P_COMP = prog(`uniform sampler2D uA, uB; uniform float uMix, uDim, uFlash;
+void main(){ vec3 c = mix(texture2D(uA, vUV).rgb, texture2D(uB, vUV).rgb, uMix) * uDim; c += uFlash * vec3(1.0, 0.86, 0.62); gl_FragColor = vec4(c, 1.0); }`);
+// 2. bloom: the bright part, blurred twice, near and wide
+const P_BLUR = prog(`uniform sampler2D uT; uniform vec2 uD; uniform float uBright;
+void main(){ vec3 s = vec3(0.0); float w[5]; w[0]=0.2270; w[1]=0.1945; w[2]=0.1216; w[3]=0.0540; w[4]=0.0162;
+  for (int i = -4; i <= 4; i++) { vec3 c = texture2D(uT, vUV + uD * float(i)).rgb; if (uBright > 0.5) c = max(c - 0.59, 0.0) * 1.1; s += c * w[i < 0 ? -i : i]; }
+  gl_FragColor = vec4(s, 1.0); }`);
+// 3. the finish: every dot a soft round dot with a dark gap; the page of light in finer dots; grain
+const P_DOTS = prog(`uniform sampler2D uS, uN, uWd, uH; uniform vec2 uRes, uOff, uGrid, uHGrid; uniform float uScale, uT;
+float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+void main(){
+  vec2 p = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
+  vec2 d = (p - uOff) / uScale;                       // in dots, y down
+  vec2 cell = floor(d), f = fract(d) - 0.5;
+  float r = length(f), m = pow(clamp(4.0 * (0.5 - 1.05 * r), 0.0, 1.0), 0.8);
+  vec2 inside = step(vec2(0.0), cell) * step(cell, uGrid - 1.0);
+  vec3 c = texture2D(uS, vec2((cell.x + 0.5) / uGrid.x, 1.0 - (cell.y + 0.5) / uGrid.y)).rgb * m * inside.x * inside.y;
+  vec2 q = vec2(d.x / uGrid.x, 1.0 - d.y / uGrid.y);
+  c += texture2D(uN, q).rgb * 0.9 + texture2D(uWd, q).rgb * 0.6;
+  // the hologram layer: twice as many dots, rounder and brighter, as if made of light
+  vec2 hd = d * 2.0, hc = floor(hd), hf = fract(hd) - 0.5;
+  float hm = pow(clamp(3.2 * (0.5 - 1.0 * length(hf)), 0.0, 1.0), 0.7);
+  vec4 h = texture2D(uH, vec2((hc.x + 0.5) / uHGrid.x, 1.0 - (hc.y + 0.5) / uHGrid.y));
+  c += h.rgb * h.a * hm * 1.25;
+  c += (hash(floor(p) + fract(uT) * 91.0) - 0.5) * 0.028;
+  gl_FragColor = vec4(c, 1.0); }`);
+const quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
+gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+function tex(w, h, filter) {
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  if (w) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  return t;
+}
+function fbo(w, h) { const t = tex(w, h, gl.LINEAR), f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return { t, f, w, h }; }
+const QW = Math.ceil(DW / 4), QH = Math.ceil(DH / 4);
+const F_S = fbo(DW, DH), F_T = fbo(DW, DH), F_N = fbo(DW, DH), F_Q1 = fbo(QW, QH), F_Q2 = fbo(QW, QH);
+const T_A = tex(DW, DH, gl.LINEAR), T_B = tex(DW, DH, gl.LINEAR), T_H = tex(0, 0, gl.LINEAR);
+gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+const HW = DW * 2, HH = DH * 2;
+const holo = document.createElement('canvas'); holo.width = HW; holo.height = HH; const hg = holo.getContext('2d');
+
+// ---------------- the videos ----------------
+// H.264 for Safari and most phones, VP9 for browsers without it
+const H264 = !!document.createElement('video').canPlayType('video/mp4; codecs="avc1.640028"');
+const vids = {};
+function vid(name) {
+  if (vids[name]) return vids[name];
+  const v = document.createElement('video'); v.muted = true; v.defaultMuted = true; v.playsInline = true;
+  v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); v.preload = 'auto'; v.crossOrigin = 'anonymous';
+  v.src = BASE + name + (H264 ? '.mp4' : '.webm'); v.load(); vids[name] = v; return v;
+}
+let curV = null, prevV = null, mixT = 1, mixDur = 0.01, hasA = false, hasB = false, onEnd = null;
+// what is on screen: A is the old picture, B the new one; mix 0..1 from A to B
+function play(name, { loop = false, at = 0, fade = 0, then = null } = {}) {
+  const v = vid(name);
+  prevV = curV; curV = v; onEnd = then; v.loop = loop;
+  try { v.currentTime = at; } catch (e) {}
+  const p = v.play(); if (p && p.catch) p.catch(() => {});
+  mixDur = Math.max(0.01, fade); mixT = 0;
+  // the old picture stays in A until the new one has drawn its first frame
+  copyBtoA(); hasB = false;
+}
+function copyBtoA() { if (!hasB) return; gl.bindFramebuffer(gl.FRAMEBUFFER, F_T.f); gl.viewport(0, 0, DW, DH);
+  draw(P_COMP, { uA: T_B, uB: T_B }, { uMix: 0, uDim: 1, uFlash: 0 });
+  gl.bindTexture(gl.TEXTURE_2D, T_A); gl.copyTexImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 0, 0, DW, DH, 0); hasA = true; }
+function upload() {
+  const v = curV; if (!v || v.readyState < 2) return;
+  gl.bindTexture(gl.TEXTURE_2D, T_B);
+  try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, v); hasB = true; } catch (e) {}
+  if (!v.loop && onEnd && (v.ended || (v.duration && v.currentTime >= v.duration - 0.045))) { const f = onEnd; onEnd = null; f(); }
+}
+function draw(pg, texs, unis) {
+  gl.useProgram(pg.p); let i = 0;
+  for (const k in texs) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, texs[k]); gl.uniform1i(pg.u[k], i); i++; }
+  for (const k in unis) { const v = unis[k]; if (pg.u[k] == null) continue; if (Array.isArray(v)) gl.uniform2f(pg.u[k], v[0], v[1]); else gl.uniform1f(pg.u[k], v); }
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+
+// ---------------- sound: small toy sounds, made here ----------------
+let ac = null, sfxOut = null;
+function audio() {
+  if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); sfxOut = ac.createGain(); sfxOut.gain.value = 0.32; sfxOut.connect(ac.destination); } catch (e) { return null; } }
+  if (ac.state !== 'running') try { ac.resume(); } catch (e) {}
+  return ac;
+}
+function tone(f, t0, dur, { type = 'sine', vol = 0.3, glide = 0, attack = 0.004, partials = null } = {}) {
+  const a = audio(); if (!a) return; const t = a.currentTime + t0;
+  const g = a.createGain(); g.connect(sfxOut); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+  for (const [m, v] of (partials || [[1, 1]])) {
+    const o = a.createOscillator(), og = a.createGain(); o.type = type; o.frequency.setValueAtTime(f * m, t);
+    if (glide) o.frequency.exponentialRampToValueAtTime(f * m * glide, t + dur); og.gain.value = v; o.connect(og); og.connect(g); o.start(t); o.stop(t + dur + 0.05);
+  }
+}
+function noise(t0, dur, { vol = 0.2, f = 2000, q = 1, type = 'bandpass' } = {}) {
+  const a = audio(); if (!a) return; const t = a.currentTime + t0, n = Math.ceil(a.sampleRate * dur);
+  const b = a.createBuffer(1, n, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+  const s = a.createBufferSource(), fl = a.createBiquadFilter(), g = a.createGain(); s.buffer = b; fl.type = type; fl.frequency.value = f; fl.Q.value = q;
+  g.gain.value = vol; s.connect(fl); fl.connect(g); g.connect(sfxOut); s.start(t);
+}
+const BELL = [[1, 1], [2.76, 0.35], [5.4, 0.12]];                // a celesta-like bell
+const SFX = {
+  chick() { for (let i = 0; i < 6; i++) noise(i * 0.05, 0.03, { vol: 0.35, f: 3200, q: 6 }); tone(1800, 0.34, 0.12, { glide: 1.5, vol: 0.12, type: 'triangle' }); tone(2100, 0.5, 0.12, { glide: 1.4, vol: 0.1, type: 'triangle' }); },
+  carousel() { [659, 784, 988, 1319].forEach((f, i) => tone(f, i * 0.11, 1.2, { partials: BELL, vol: 0.18 })); },
+  train() { for (let i = 0; i < 4; i++) noise(i * 0.16, 0.12, { vol: 0.3, f: 700, q: 0.8 }); tone(880, 0.6, 0.5, { type: 'triangle', vol: 0.06, partials: [[1, 1], [1.26, 0.8]] }); },
+  house() { [1175, 1568].forEach((f, i) => tone(f, i * 0.16, 1.6, { partials: BELL, vol: 0.14 })); },
+  soldiers() { for (let i = 0; i < 6; i++) { noise(i * 0.09, 0.06, { vol: 0.4, f: 1800, q: 1.5 }); tone(190, i * 0.09, 0.08, { vol: 0.18, type: 'triangle' }); } },
+  ballerina() { [1319, 1175, 988, 1175, 1319].forEach((f, i) => tone(f, i * 0.18, 1.3, { partials: BELL, vol: 0.13 })); },
+  jack() { tone(160, 0, 0.55, { glide: 3.2, type: 'triangle', vol: 0.2 }); tone(240, 0.05, 0.5, { glide: 2.6, vol: 0.12 }); },
+  robot() { [880, 660, 990].forEach((f, i) => tone(f, i * 0.12, 0.1, { type: 'square', vol: 0.05 })); },
+  horse() { [0, 0.22, 0.6, 0.82].forEach(t => noise(t, 0.05, { vol: 0.35, f: 900, q: 3 })); },
+  top() { tone(500, 0, 0.9, { glide: 1.8, type: 'sawtooth', vol: 0.035 }); noise(0, 0.8, { vol: 0.08, f: 3000, q: 0.7 }); },
+  teddy() { [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.07, 2.2, { partials: BELL, vol: 0.12 })); },
+  book() { for (let i = 0; i < 9; i++) tone(1200 + i * 160, i * 0.06, 1.4, { partials: BELL, vol: 0.07 }); },
+  page() { noise(0, 0.28, { vol: 0.18, f: 2400, q: 0.5, type: 'highpass' }); },
+  seal() { [784, 988, 1175, 1568, 1976].forEach((f, i) => tone(f, i * 0.09, 2.4, { partials: BELL, vol: 0.1 })); },
+  miss() { tone(1568, 0, 0.5, { partials: BELL, vol: 0.05 }); },
+};
+for (const ev of ['touchend', 'click']) addEventListener(ev, () => { audio(); try { parent.unlockAudio && parent.unlockAudio(); } catch (e) {} }, true);
+
+// ---------------- the game ----------------
+const st = { phase: 'wait', k: 0, t0: 0, dim: 1, dimT: 1, flash: 0, busy: false };
+const sparks = [], rings = [];
+const card = document.getElementById('card'), pageEl = document.getElementById('page'), txt = document.getElementById('txt'), hintEl = document.getElementById('hint');
+function say(s) { hintEl.textContent = s; hintEl.classList.toggle('on', !!s); }
+let typing = null;
+function typeText(s, head) {
+  if (head) document.getElementById('pageH').textContent = head;
+  pageEl.classList.add('on'); let i = 0; txt.innerHTML = '<i>|</i>'; clearInterval(typing);
+  typing = setInterval(() => { i++; txt.innerHTML = s.slice(0, i) + '<i>|</i>'; if (i >= s.length) { clearInterval(typing); setTimeout(() => { txt.innerHTML = s; }, 1400); } }, 46);
+  return s.length * 46;
+}
+const T = META.targets;
+function target() { return st.k < ORDER.length ? T[ORDER[st.k]] : T.book; }
+function toDot(x, y) { return [(x - OX) / S, (y - OY) / S]; }
+function burst(dx, dy, n, col, sp = 40) { for (let i = 0; i < n; i++) { const a = rnd(0, 6.283), v = rnd(0.3, 1) * sp; sparks.push({ x: dx * 2, y: dy * 2, vx: Math.cos(a) * v * 2, vy: Math.sin(a) * v * 2 - 20, life: 0, max: rnd(0.6, 1.3), col, s: rnd(1.2, 2.6) }); } }
+
+function begin() {
+  st.t0 = performance.now() / 1000; st.phase = 'intro';
+  play('loop0', { loop: true }); vid('wake1'); vid('loop1');
+  setTimeout(() => card.classList.add('on'), 400); setTimeout(() => card.classList.remove('on'), 5000);
+  setTimeout(() => { const d = typeText(TXT.intro); setTimeout(() => { st.phase = 'play'; say('Parlayan oyuncağa dokun ✦'); }, d + 600); }, 5600);
+}
+function wake() {
+  const name = ORDER[st.k]; st.k++; st.busy = true; st.phase = 'waking';
+  const [x, y] = T[name]; burst(x, y, 26, '255,226,160', 46); rings.push({ x: x * 2, y: y * 2, r0: 4, r1: T[name][2] * 2.4, life: 0, max: 0.7 });
+  SFX[name] && SFX[name]();
+  if (st.k === 1) pageEl.classList.remove('on');
+  if (st.k === 6) typeText(TXT.half);
+  if (st.k === 8) pageEl.classList.remove('on');
+  play('wake' + st.k, { fade: 0.22, then: () => { play('loop' + st.k, { loop: true }); st.busy = false;
+    if (st.k < ORDER.length) { st.phase = 'play'; say('Parlayan oyuncağa dokun ✦  ' + st.k + '/11'); vid('wake' + (st.k + 1)); vid('loop' + (st.k + 1)); }
+    else { st.phase = 'book'; say(''); vid('book'); setTimeout(() => { const d = typeText(TXT.awake); setTimeout(() => { if (st.phase === 'book') say('Kitaba dokun ✦'); }, d + 300); }, 900); } } });
+  say('');
+}
+function openBook() {
+  st.phase = 'flying'; say(''); pageEl.classList.remove('on'); SFX.book();
+  const [x, y] = T.book; burst(x, y, 30, '255,230,170', 50);
+  vid('loop11'); vid('end');
+  play('book', { fade: 0.35, then: () => {
+    st.flash = 1; play('loop11', { loop: true, at: 3.2 }); st.dimT = 0.24; st.phase = 'pages'; book.show = 0; book.t = 0; SFX.page();
+  } });
+}
+
+// ---------------- the page of light ----------------
+const ta = document.getElementById('ta');
+const book = { page: 0, text: ['', ''], show: 0, turn: 0, turnDir: 0, t: 0, sent: false, fly: 0 };
+try { const s = JSON.parse(localStorage.getItem('dilek-defteri') || 'null'); if (s && Array.isArray(s.text)) book.text = s.text; } catch (e) {}
+let kbH = 0;
+const vv = window.visualViewport;
+if (vv) vv.addEventListener('resize', () => { kbH = Math.max(0, innerHeight - vv.height); });
+function pageRect() {
+  // in hologram pixels (two per dot), inside what the screen shows; it rises above the keyboard while she writes
+  const vis0 = -OY / S * 2, vis1 = (H - kbH - OY) / S * 2, visX0 = -OX / S * 2, visX1 = (W - OX) / S * 2;
+  const x0 = Math.max(visX0, 0) + 22, x1 = Math.min(visX1, HW) - 22;
+  const y0 = vis0 + (kbH > 40 ? 14 : (H > 600 ? 84 : 40)) * 2 / S, y1 = Math.min(vis1 - (kbH > 40 ? 10 : 30) * 2 / S, y0 + 1000);
+  return { x0, x1, y0, y1 };
+}
+function wrap(g, s, w) {
+  const out = [];
+  for (const para of s.split('\n')) {
+    let line = '';
+    for (const word of para.split(' ')) {
+      const t = line ? line + ' ' + word : word;
+      if (g.measureText(t).width > w && line) { out.push(line); line = word; } else line = t;
+      while (g.measureText(line).width > w && line.length > 1) { let k = line.length - 1; while (k > 1 && g.measureText(line.slice(0, k)).width > w) k--; out.push(line.slice(0, k)); line = line.slice(k); }
+    }
+    out.push(line);
+  }
+  return out;
+}
+const BTN = {};
+function drawPage(g, t, R) {
+  const { x0, x1, y0, y1 } = R, pw = x1 - x0, ph = y1 - y0;
+  const show = ease(book.show), flick = 0.92 + 0.08 * Math.sin(t * 23) * Math.sin(t * 7.1);
+  // the page turns about its left edge like paper; while turning it narrows to a line of light
+  let sx = 1; if (book.turnDir) { const u = book.turn; sx = Math.abs(Math.cos(u * Math.PI)); }
+  g.save(); g.globalAlpha = show * flick; g.translate(x0, y0); g.scale(sx, 1);
+  // the sheet of light
+  const gr = g.createLinearGradient(0, 0, 0, ph); gr.addColorStop(0, 'rgba(255,214,160,0.16)'); gr.addColorStop(1, 'rgba(255,170,120,0.10)');
+  g.fillStyle = gr; g.fillRect(0, 0, pw, ph);
+  for (let y = (t * 30) % 6; y < ph; y += 6) { g.fillStyle = 'rgba(255,220,170,0.05)'; g.fillRect(0, y, pw, 2); }      // scanlines drift up the page
+  g.strokeStyle = 'rgba(255,214,150,0.95)'; g.lineWidth = 3; g.shadowColor = 'rgba(255,190,110,0.9)'; g.shadowBlur = 14; g.strokeRect(4, 4, pw - 8, ph - 8);
+  g.lineWidth = 1.5; g.strokeRect(14, 14, pw - 28, ph - 28);
+  for (const [cx, cy] of [[14, 14], [pw - 14, 14], [14, ph - 14], [pw - 14, ph - 14]]) { g.beginPath(); g.arc(cx, cy, 6, 0, 7); g.fillStyle = 'rgba(255,226,170,1)'; g.fill(); }
+  const P = PAGES[book.page];
+  g.shadowBlur = 16; g.fillStyle = 'rgba(255,224,170,1)'; g.textAlign = 'center';
+  g.font = 'italic 600 40px "Cormorant Garamond", Georgia, serif'; g.fillText(P.title, pw / 2, 74);
+  g.fillRect(pw / 2 - 90, 92, 180, 2);
+  g.font = '500 17px "Cormorant Garamond", Georgia, serif'; g.fillStyle = 'rgba(255,214,160,0.8)'; g.fillText('— ' + (book.page + 1) + ' / 2 —', pw / 2, 120);
+  // the writing
+  g.textAlign = 'left'; g.font = 'italic 500 31px "Cormorant Garamond", Georgia, serif';
+  const lh = 40, tx = 40, ty = 172, tw = pw - 80, maxLines = Math.max(2, Math.floor((ph - ty - 86) / lh));
+  for (let i = 0; i <= maxLines; i++) { g.shadowBlur = 0; g.fillStyle = 'rgba(255,210,150,0.13)'; g.fillRect(tx, ty + i * lh + 10, tw, 1.5); }
+  const s = book.text[book.page]; g.shadowBlur = 12;
+  let lines = s ? wrap(g, s, tw) : [];
+  if (lines.length > maxLines) lines = lines.slice(lines.length - maxLines);
+  if (!s) { g.fillStyle = 'rgba(255,224,180,0.45)'; wrap(g, P.empty, tw).forEach((l, i) => g.fillText(l, tx, ty + i * lh)); }
+  else { g.fillStyle = 'rgba(255,240,215,1)'; lines.forEach((l, i) => g.fillText(l, tx, ty + i * lh)); }
+  if (document.activeElement === ta && Math.sin(t * 6) > 0) {          // the caret
+    const l = lines.length ? lines[lines.length - 1] : ''; const cx = tx + g.measureText(l).width + 3, cy = ty + Math.max(0, lines.length - 1) * lh;
+    g.fillStyle = 'rgba(255,236,200,1)'; g.fillRect(cx, cy - 26, 2.5, 32);
+  }
+  // buttons along the bottom of the page
+  g.font = 'italic 600 30px "Cormorant Garamond", Georgia, serif'; g.shadowBlur = 14;
+  const by = ph - 40;
+  BTN.prev = BTN.next = BTN.send = null;
+  if (book.page > 0) { g.textAlign = 'left'; g.fillStyle = 'rgba(255,224,170,1)'; g.fillText('‹ önceki', 34, by); BTN.prev = [x0 + 20, y0 + by - 40, x0 + 170, y0 + by + 20]; }
+  g.textAlign = 'right';
+  if (book.page < PAGES.length - 1) { g.fillStyle = 'rgba(255,224,170,1)'; g.fillText('sonraki sayfa ›', pw - 34, by); BTN.next = [x0 + pw - 260, y0 + by - 40, x0 + pw - 10, y0 + by + 20]; }
+  else { const pulse = 0.75 + 0.25 * Math.sin(t * 3); g.fillStyle = `rgba(255,${200 + 30 * pulse | 0},150,1)`; g.fillText('Kitaba mühürle ✦', pw - 34, by); BTN.send = [x0 + pw - 300, y0 + by - 40, x0 + pw - 10, y0 + by + 20]; }
+  g.restore();
+}
+function showFinal() {
+  // the words come one line at a time, slowly, as the shop sleeps in the moonlight
+  const box = document.getElementById('final'); box.innerHTML = '';
+  let at = 400;
+  FINAL.forEach((l, i) => {
+    const el = document.createElement('p'); el.textContent = l;
+    el.className = !l ? 'gap' : i === 0 ? 'first' : i === FINAL.length - 1 ? 'last' : ''; box.appendChild(el);
+    if (l) { setTimeout(() => el.classList.add('on'), at); at += i === FINAL.length - 2 ? 2600 : 1700; }
+  });
+  setTimeout(() => { SFX.seal(); const [x, y] = toDot(W / 2, H * 0.78); burst(x, y, 40, '255,214,170', 60); }, at - 1700);
+}
+function sendWishes() {
+  if (!book.text[0].trim() && !book.text[1].trim()) { say('Önce birkaç satır yaz ✦'); setTimeout(() => say(''), 2600); return; }
+  ta.blur(); book.sent = true; st.phase = 'sealing'; SFX.seal(); save();
+  const body = JSON.stringify({ dilekler: book.text[0], yazmak: book.text[1], zaman: new Date().toISOString() });
+  const go = (n) => fetch(ORIGIN + '/api/dilek', { method: 'POST', headers: { 'content-type': 'application/json' }, body, keepalive: true })
+    .then(r => { if (!r.ok) throw 0; localStorage.setItem('dilek-gonderildi', '1'); }).catch(() => { if (n < 4) setTimeout(() => go(n + 1), 4000 * (n + 1)); });
+  go(0);
+  book.fly = 0.0001;                  // the page folds into a point of light and falls back into the book on the rug
+  setTimeout(() => { st.dimT = 1; play('end', { fade: 0.6, then: () => { play('rest', { loop: true }); } }); }, 1500);
+  setTimeout(() => { st.phase = 'final'; st.dimT = 0.55; showFinal(); }, 1500 + 10800);
+}
+function save() { try { localStorage.setItem('dilek-defteri', JSON.stringify({ text: book.text })); } catch (e) {} }
+ta.addEventListener('input', () => { book.text[book.page] = ta.value; save(); });
+function turnTo(p) { if (book.turnDir || p === book.page) return; ta.blur(); SFX.page(); book.turnDir = p > book.page ? 1 : -1; book.turn = 0; book.to = p; }
+function focusWriting() { ta.value = book.text[book.page]; ta.focus(); try { ta.setSelectionRange(ta.value.length, ta.value.length); } catch (e) {} }
+
+// ---------------- taps ----------------
+function tap(x, y) {
+  audio();
+  const [dx, dy] = toDot(x, y);
+  if (st.phase === 'play' && !st.busy) {
+    const [tx, ty, tr] = target();
+    if (Math.hypot(dx - tx, dy - ty) < (tr + 10) * TF) { wake(); return; }
+    // an awake toy answers with its own little sound; anywhere else, a few sparks
+    for (let i = 0; i < st.k; i++) { const n = ORDER[i], [ax, ay, ar] = T[n]; if (Math.hypot(dx - ax, dy - ay) < ar * TF) { SFX[n](); burst(ax, ay, 12, '255,226,170', 30); return; } }
+    burst(dx, dy, 6, '255,226,190', 22); SFX.miss(); return;
+  }
+  if (st.phase === 'book') {
+    const [bx, by, br] = T.book;
+    if (Math.hypot(dx - bx, dy - by) < (br + 14) * TF) { openBook(); return; }
+    for (let i = 0; i < ORDER.length; i++) { const n = ORDER[i], [ax, ay, ar] = T[n]; if (Math.hypot(dx - ax, dy - ay) < ar * TF) { SFX[n](); burst(ax, ay, 12, '255,226,170', 30); return; } }
+    burst(dx, dy, 6, '255,226,190', 22); return;
+  }
+  if (st.phase === 'pages' && book.show > 0.9 && !book.turnDir) {
+    const hx = dx * 2, hy = dy * 2, inB = b => b && hx > b[0] && hx < b[2] && hy > b[1] && hy < b[3];
+    if (inB(BTN.next)) { turnTo(book.page + 1); return; }
+    if (inB(BTN.prev)) { turnTo(book.page - 1); return; }
+    if (inB(BTN.send)) { sendWishes(); return; }
+    const R = pageRect(); if (hx > R.x0 && hx < R.x1 && hy > R.y0 && hy < R.y1) { focusWriting(); return; }
+    ta.blur();
+  }
+}
+// on a phone the keyboard opens only from inside the tap itself: so the focus happens on touchend
+let downAt = null;
+addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY]; if (st.phase !== 'pages') tap(e.clientX, e.clientY); });
+addEventListener('pointerup', e => { if (st.phase === 'pages' && downAt) tap(e.clientX, e.clientY); downAt = null; });
+addEventListener('message', e => { const m = e.data || {}; if (m.scene === 'tap') tap(m.x, m.y); });
+// a tap on the picture would move the focus off the writing (the canvas cannot hold it): keep it on the page
+addEventListener('mousedown', e => { if (st.phase === 'pages') e.preventDefault(); });
+if (!window.PointerEvent) addEventListener('touchend', e => { const t = e.changedTouches[0]; tap(t.clientX, t.clientY); }, { passive: true });
+addEventListener('resize', resize);
+
+// ---------------- every frame ----------------
+let last = 0;
+function frame(ms) {
+  const t = ms / 1000, dt = Math.min(0.05, last ? t - last : 0.016); last = t;
+  upload();
+  if (hasB) mixT = Math.min(1, mixT + dt / mixDur);
+  st.dim += (st.dimT - st.dim) * Math.min(1, dt * 2.2);
+  st.flash = Math.max(0, st.flash - dt * 1.4);
+  if (st.phase === 'pages' || st.phase === 'sealing') book.show = Math.min(1, book.show + dt / 0.9);
+  if (book.turnDir) { book.turn += dt / 0.7; if (book.turn >= 0.5 && book.page !== book.to) { book.page = book.to; }
+    if (book.turn >= 1) { book.turnDir = 0; book.turn = 0; } }
+  // the hologram layer
+  hg.clearRect(0, 0, HW, HH);
+  if (st.phase === 'play' || st.phase === 'book') {          // a ring of light dots turns around the toy that is waiting for her
+    const [tx, ty, tr] = target(); const r = (tr + 6 + 3 * Math.sin(t * 3)) * 2, n = 28;
+    hg.save(); hg.shadowColor = 'rgba(255,210,140,1)'; hg.shadowBlur = 10;
+    for (let i = 0; i < n; i++) { const a = t * 0.9 + i / n * 6.283, k = 0.5 + 0.5 * Math.sin(t * 4 + i);
+      hg.fillStyle = `rgba(255,${210 + 30 * k | 0},${150 + 50 * k | 0},${0.45 + 0.5 * k})`; hg.beginPath(); hg.arc(tx * 2 + Math.cos(a) * r, ty * 2 + Math.sin(a) * r * 0.8, 1.7, 0, 7); hg.fill(); }
+    hg.restore();
+  }
+  if (st.phase === 'pages' || st.phase === 'sealing') {
+    const R = pageRect();
+    if (book.fly > 0) {        // sealing: the page shrinks to a star and falls back down to the book
+      book.fly = Math.min(1, book.fly + dt / 1.4); const f = ease(book.fly), [bx, by] = T.book;
+      const cx = (R.x0 + R.x1) / 2, cy = (R.y0 + R.y1) / 2, k = 1 - f;
+      hg.save(); hg.translate(cx + (bx * 2 - cx) * f * f, cy + (by * 2 - cy) * f * f); hg.scale(Math.max(0.02, k), Math.max(0.02, k)); hg.translate(-cx, -cy);
+      drawPage(hg, t, R); hg.restore();
+      if (f > 0.95 && !book.landed) { book.landed = true; burst(bx, by, 40, '255,230,170', 60); }
+    } else drawPage(hg, t, R);
+  }
+  // sparks and rings
+  hg.save(); hg.globalCompositeOperation = 'lighter';
+  for (let i = sparks.length - 1; i >= 0; i--) { const p = sparks[i]; p.life += dt; if (p.life > p.max) { sparks.splice(i, 1); continue; }
+    p.vy += 30 * dt; p.x += p.vx * dt; p.y += p.vy * dt; const a = Math.sin(Math.PI * p.life / p.max);
+    hg.fillStyle = `rgba(${p.col},${a})`; hg.beginPath(); hg.arc(p.x, p.y, p.s, 0, 7); hg.fill(); }
+  for (let i = rings.length - 1; i >= 0; i--) { const r = rings[i]; r.life += dt; if (r.life > r.max) { rings.splice(i, 1); continue; }
+    const u = r.life / r.max; hg.strokeStyle = `rgba(255,226,170,${0.9 * (1 - u)})`; hg.lineWidth = 3 * (1 - u) + 1; hg.beginPath(); hg.arc(r.x, r.y, r.r0 + (r.r1 - r.r0) * ease(u), 0, 7); hg.stroke(); }
+  hg.restore();
+  gl.bindTexture(gl.TEXTURE_2D, T_H); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, holo);
+
+  // the passes
+  const m = hasA ? ease(mixT) : 1;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, F_S.f); gl.viewport(0, 0, DW, DH);
+  draw(P_COMP, { uA: T_A, uB: hasB ? T_B : T_A }, { uMix: hasB ? m : 0, uDim: st.dim * 1.1, uFlash: st.flash * st.flash * 0.9 });
+  gl.bindFramebuffer(gl.FRAMEBUFFER, F_T.f); draw(P_BLUR, { uT: F_S.t }, { uD: [1 / DW, 0], uBright: 1 });
+  gl.bindFramebuffer(gl.FRAMEBUFFER, F_N.f); draw(P_BLUR, { uT: F_T.t }, { uD: [0, 1 / DH], uBright: 0 });
+  gl.bindFramebuffer(gl.FRAMEBUFFER, F_Q1.f); gl.viewport(0, 0, QW, QH); draw(P_BLUR, { uT: F_N.t }, { uD: [1 / QW, 0], uBright: 0 });
+  gl.bindFramebuffer(gl.FRAMEBUFFER, F_Q2.f); draw(P_BLUR, { uT: F_Q1.t }, { uD: [0, 1 / QH], uBright: 0 });
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height);
+  draw(P_DOTS, { uS: F_S.t, uN: F_N.t, uWd: F_Q2.t, uH: T_H },
+    { uRes: [cv.width, cv.height], uOff: [OX * DPR, OY * DPR], uScale: S * DPR, uGrid: [DW, DH], uHGrid: [HW, HH], uT: t });
+  requestAnimationFrame(frame);
+}
+
+// ---------------- start ----------------
+window.dbg = { st, book, T, toDot, get cur() { return curV && curV.src; }, get mix() { return mixT; } };
+const first = vid('loop0');
+function ready() {
+  if (parent !== window) {
+    addEventListener('message', e => { if ((e.data || {}).scene === 'start' && !window.STARTED) { window.STARTED = 1; requestAnimationFrame(frame); begin(); } });
+    parent.postMessage({ scene: 'ready' }, '*');
+  } else { window.STARTED = 1; requestAnimationFrame(frame); begin(); }
+}
+let readyOnce = false;
+const goReady = () => { if (!readyOnce) { readyOnce = true; ready(); } };
+first.addEventListener('loadeddata', goReady); first.addEventListener('canplay', goReady);
+setTimeout(goReady, 6000);          // never keep the book waiting
+</script>
+</body>
+</html>

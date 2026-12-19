@@ -117,10 +117,11 @@
 <script type="text/plain" id="s2">__S2__</script>
 <script type="text/plain" id="s3">__S3__</script>
 <script type="text/plain" id="s4">__S4__</script>
+<script type="text/plain" id="s5">__S5__</script>
 <script type="text/plain" id="song">__SONG__</script>
 <script>
 // each chapter is its own page; the book loads one at a time and turns to the next with a veil of light
-const SCENES = ['s1', 's2', 's3', 's4'];
+const SCENES = ['s1', 's2', 's3', 's4', 's5'];
 const urls = SCENES.map(id => { const b = atob(document.getElementById(id).textContent.trim()); const u8 = new Uint8Array(b.length);
   for (let i = 0; i < b.length; i++) u8[i] = b.charCodeAt(i); document.getElementById(id).remove(); return URL.createObjectURL(new Blob([u8], { type: 'text/html' })); });
 const cover = document.getElementById('cover');
@@ -168,7 +169,7 @@ async function turn() {
   f.contentWindow.postMessage({ scene: 'start' }, '*'); f.focus(); veilMode = 2;
 }
 // ---- music: the song "Kaldığımız Sayfa" moves in 9.6 s phrases; each chapter loops its own 19.2 s passage, and a new chapter fades into the next passage ----
-const SEG = [[0, 19.2], [19.2, 38.4], [38.4, 57.6], [48, 67.2]];   // opening + Menteşe, İzmir, Eskişehir, Fethiye
+const SEG = [[0, 19.2], [19.2, 38.4], [38.4, 57.6], [48, 67.2], [57.6, 76.8]];   // opening + Menteşe, İzmir, Eskişehir, Fethiye, Oyuncakçı
 const SEAM = 0.9;                                                    // each repeat overlaps the last by this much, so the loop has no seam
 let actx = null, buf = null, master = null, loopNow = null, wantSeg = -1, muted = false, started = false;
 const snd = document.getElementById('snd');

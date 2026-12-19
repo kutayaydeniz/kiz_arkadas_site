@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,viewport-fit=cover,user-scalable=no">
 <script>/* no zooming: iPhone Safari ignores user-scalable=no, so pinch and double-tap are stopped here */for(const ev of ['gesturestart','gesturechange','gestureend'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault()},{passive:false});let lastTouchEnd=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastTouchEnd<350&&e.cancelable)e.preventDefault();lastTouchEnd=n},{passive:false});document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});</script>
 <meta name="theme-color" content="#d98fa0">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="icon" href="/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bizim Kitabımız">
 <title>Bizim Kitabımız</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -76,6 +83,28 @@
   #snd{position:fixed;z-index:8;top:max(12px,env(safe-area-inset-top));right:12px;width:38px;height:38px;border-radius:50%;border:0;padding:0;cursor:pointer;
     background:rgba(255,246,240,.28);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 0 0 1px rgba(255,255,255,.35);display:none}
   #snd.on{display:block}
+  /* in Safari on an iPhone: a card that shows how to put the book on the home screen */
+  #home{position:fixed;inset:0;z-index:12;display:none;align-items:center;justify-content:center;padding:max(18px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bottom));
+    background:rgba(70,30,50,.42);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);opacity:0;transition:opacity 1s ease}
+  #home.on{display:flex} #home.show{opacity:1}
+  #home .card{width:min(100%,380px);border-radius:26px;padding:24px 20px 18px;color:#4a2232;text-align:center;
+    background:linear-gradient(180deg,#fff8f2,#fbe6df);box-shadow:0 20px 60px rgba(60,20,40,.45),inset 0 0 0 1px rgba(255,255,255,.7);
+    transform:translateY(14px) scale(.97);transition:transform 1.1s cubic-bezier(.2,.8,.2,1)}
+  #home.show .card{transform:none}
+  #home .ic{width:74px;height:74px;border-radius:17px;display:block;margin:0 auto 12px;box-shadow:0 6px 18px rgba(140,60,90,.35)}
+  #home h2{margin:0;font:italic 600 30px/1.1 'Cormorant Garamond',Georgia,serif;color:#7a3352}
+  #home p.lead{margin:8px 6px 16px;font:italic 500 18px/1.35 'Cormorant Garamond',Georgia,serif}
+  #home ol{list-style:none;margin:0;padding:0;text-align:left;font:15px/1.3 -apple-system,system-ui,sans-serif}
+  #home li{display:flex;align-items:center;gap:12px;padding:9px 10px;border-radius:14px;transition:background .5s ease,box-shadow .5s ease}
+  #home li.hot{background:rgba(217,143,160,.2);box-shadow:inset 0 0 0 1px rgba(184,102,127,.35)}
+  #home li .n{flex:none;width:20px;font:italic 600 19px 'Cormorant Garamond',Georgia,serif;color:#b8667f;text-align:center}
+  #home li .sym{flex:none;width:42px;height:42px;border-radius:12px;background:#2c2c2e;display:grid;place-items:center}
+  #home li .sym.round{border-radius:50%;background:#3a3a3c}
+  #home li .sym.app{background:none} #home li .sym.app img{width:42px;height:42px;border-radius:10px}
+  #home li b{font-weight:600}
+  #home button{margin-top:16px;width:100%;border:0;border-radius:16px;padding:14px;cursor:pointer;color:#fff;
+    font:italic 600 21px/1 'Cormorant Garamond',Georgia,serif;letter-spacing:.02em;background:linear-gradient(180deg,#c9728b,#a5506d);box-shadow:0 6px 18px rgba(165,80,109,.4)}
+  #home .note{margin:10px 4px 0;font:italic 500 14.5px/1.3 'Cormorant Garamond',Georgia,serif;opacity:.75}
   /* once she has written in the wish book, it can be opened again straight from the cover */
   #defter{position:fixed;z-index:8;right:14px;bottom:calc(max(26px,env(safe-area-inset-bottom)) + 44px);display:none;align-items:center;gap:7px;
     padding:9px 16px 10px 13px;border:0;border-radius:999px;cursor:pointer;color:#fff8f0;font:italic 600 17px/1 'Cormorant Garamond',Georgia,serif;
@@ -109,7 +138,6 @@
     <div class="face front cloth">
       <div class="win"><canvas id="mini"></canvas></div>
       <div class="title">Bizim Kitabımız</div>
-      <div class="sub">en uzun gece</div>
       <svg class="sprig" viewBox="0 0 100 24"><path d="M8 18C30 16 52 10 92 6" stroke="#8d4a62" stroke-width="1.1" fill="none" stroke-linecap="round"/>
         <g fill="#b8667f"><ellipse cx="30" cy="13" rx="5" ry="2.2" transform="rotate(-30 30 13)"/><ellipse cx="44" cy="15" rx="5" ry="2.2" transform="rotate(25 44 15)"/><ellipse cx="58" cy="9" rx="5" ry="2.2" transform="rotate(-25 58 9)"/><ellipse cx="72" cy="11" rx="5" ry="2.2" transform="rotate(25 72 11)"/></g>
         <circle cx="92" cy="6" r="3.6" fill="#fff1e8"/><circle cx="92" cy="6" r="1.5" fill="#e48aa0"/></svg>
@@ -121,6 +149,23 @@
 <button id="snd" aria-label="Müziği kapat"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
   <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="#fff" fill-opacity=".9"/><path class="wave" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
 <button id="defter" aria-label="Dilek defterini aç"><b>✦</b>Defteri aç</button>
+<div id="home" role="dialog" aria-label="Ana ekrana ekle"><div class="card">
+  <img class="ic" src="/icon-180.png" alt="">
+  <h2>Bu kitap senin için</h2>
+  <p class="lead">Ana ekranına ekle; bir uygulama gibi, tam ekran açılsın.</p>
+  <ol>
+    <li><span class="n">1</span><span class="sym"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0a84ff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M8 10H6.5A1.5 1.5 0 0 0 5 11.5v8A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-8a1.5 1.5 0 0 0-1.5-1.5H16"/></svg></span>
+      <span>Safari'de alttaki <b>Paylaş</b> düğmesine dokun <small>(görmüyorsan önce <b>•••</b>)</small></span></li>
+    <li><span class="n">2</span><span class="sym round"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15l7-7 7 7"/></svg></span>
+      <span>Listede <b>Daha Fazla Görüntüle</b>'ye dokun</span></li>
+    <li><span class="n">3</span><span class="sym"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/></svg></span>
+      <span><b>Ana Ekrana Ekle</b>'yi seç, sonra <b>Ekle</b></span></li>
+    <li><span class="n">4</span><span class="sym app"><img src="/icon-180.png" alt=""></span>
+      <span>Ana ekrandaki <b>Bizim Kitabımız</b>'dan aç</span></li>
+  </ol>
+  <button id="homeGo">Devam et</button>
+  <p class="note">Ekledikten sonra kitabı ana ekrandan aç. Yazdıkların o kitapta saklanır.</p>
+</div></div>
 <canvas id="veil"></canvas>
 <script type="text/plain" id="s1">__S1__</script>
 <script type="text/plain" id="s2">__S2__</script>
@@ -426,6 +471,18 @@ defter.addEventListener('click', async e => {
   skyOn = false; cover.style.display = 'none'; defter.classList.remove('on');
   cur = f; idx = 4; f.contentWindow.postMessage({ scene: 'start', mode: 'defter' }, '*'); f.focus(); veilMode = 2;
 });
+// ---- home screen: in Safari on an iPhone, show how to add the book; opened from the home screen, show nothing ----
+(() => {
+  const home = document.getElementById('home');
+  const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const app = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  if (!ios || app) return;
+  home.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => home.classList.add('show')));
+  const li = [...home.querySelectorAll('li')]; let k = 0;
+  const tick = setInterval(() => { li.forEach((e, i) => e.classList.toggle('hot', i === k)); k = (k + 1) % li.length; }, 1500);
+  for (const ev of ['pointerdown', 'touchstart']) home.addEventListener(ev, e => e.stopPropagation(), { passive: true });
+  document.getElementById('homeGo').addEventListener('click', e => { e.stopPropagation(); clearInterval(tick); home.classList.remove('show'); setTimeout(() => home.classList.remove('on'), 1000); });
+})();
 window.dbg = { get idx() { return idx; }, get cur() { return cur; }, turn, get stage() { return stage; }, get music() { return { started, seg: loopNow && loopNow.i, buf: !!buf, state: actx && actx.state }; } };
 </script>
 </body>

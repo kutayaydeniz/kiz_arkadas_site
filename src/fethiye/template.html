@@ -62,7 +62,7 @@
 <div id="veil"></div>
 <canvas id="fx"></canvas>
 <div id="vig"></div><div id="grain"></div>
-<div id="card"><div class="k" id="cardK">BÖLÜM IV</div><div class="t" id="cardT">Fethiye</div><div class="o"></div><div class="s" id="cardS">denizin güneşi öptüğü yer</div></div>
+<div id="card"><div class="k" id="cardK">BÖLÜM IV</div><div class="t" id="cardT">Fethiye</div><div class="o"></div></div>
 <div id="page"><div class="h">FETHİYE · GÜN BATIMI</div><div class="b" id="txt"></div><div class="f">— i —</div></div>
 <div id="hint"></div>
 <script>
@@ -624,7 +624,7 @@ function startFireflies() {
   setTimeout(() => { // this demo returns to Fethiye: reset the walk
     st.wx = -260; st.cam = 0; st.walking = true; st.stride = 1; st.dusk = 0; st.sunY = 528; st.t0 = performance.now() / 1000; SP.lamp.t = 0; SP.lamp.x = 0;
     st.phase = 'intro'; started = false; veil.style.transition = 'opacity 2.6s'; veil.style.opacity = 0;
-    document.getElementById('cardK').textContent = 'BÖLÜM IV'; document.getElementById('cardT').textContent = 'Fethiye'; document.getElementById('cardS').textContent = 'denizin güneşi öptüğü yer';
+    document.getElementById('cardK').textContent = 'BÖLÜM IV'; document.getElementById('cardT').textContent = 'Fethiye';
   }, 5600);
 }
 let started = false;

@@ -21,7 +21,7 @@
     transform:translateX(calc(var(--P) * -.5 * var(--Z0))) scale(var(--Z0)) rotateX(6deg);transition:transform 2s cubic-bezier(.62,.02,.22,1)}
   #book.float{animation:bob 5s ease-in-out infinite}
   @keyframes bob{50%{translate:0 -6px}}
-  #cover.open #book{transform:translateX(0) scale(1) rotateX(0)}
+  #cover.open #book{transform:translateX(0) scale(1) rotateX(0);transition:none}
   #cover.leave #book{transform:translateY(-4%) scale(1.08);opacity:0;filter:blur(8px);
     transition:transform 3.2s cubic-bezier(.4,0,.3,1) .7s,opacity 2.4s ease 1.1s,filter 2.4s ease 1.1s}
   .shadow{position:absolute;left:calc(var(--P) * .72);right:calc(var(--P) * -.04);bottom:calc(var(--H) * -.08);height:calc(var(--H) * .12);border-radius:50%;
@@ -34,14 +34,18 @@
   .page p{margin:0 0 .85em}
   .page p.to{font-size:1.16em;font-weight:600;margin-bottom:1.15em;color:#7a3c55}
   .pR{left:var(--P);border-radius:0 4px 4px 0;box-shadow:inset 20px 0 24px -16px rgba(140,70,90,.38)}
-  .pL{left:0;border-radius:4px 0 0 4px;box-shadow:inset -20px 0 24px -16px rgba(140,70,90,.38);transform-origin:100% 50%;transform:rotateY(90deg);
-    visibility:hidden;transition:transform .95s cubic-bezier(.2,.6,.35,1),visibility 0s}
-  #cover.open .pL{transform:rotateY(0);visibility:visible;transition-delay:.9s}
+  .pL{left:0;border-radius:4px 0 0 4px;box-shadow:inset -20px 0 24px -16px rgba(140,70,90,.38)}
   .block{position:absolute;left:var(--P);top:2px;width:calc(var(--P) - 2px);height:calc(100% - 4px);transform:translateZ(-2px);
     background:repeating-linear-gradient(90deg,#f7e6da 0 1px,#e6cbbd 1px 2px);border-radius:0 4px 4px 0;box-shadow:3px 4px 0 -1px #d9b4a6}
-  /* the cover turns on its spine to a right angle and is gone; the left page then swings into place from the same edge */
-  #lid{position:absolute;top:0;left:var(--P);width:var(--P);height:100%;transform-origin:0 50%;transform:translateZ(1px);transition:transform .95s cubic-bezier(.55,0,.8,.45)}
-  #cover.open #lid{transform:rotateY(-90deg) translateZ(1px)}
+  /* the cover swings over on its spine; past the upright its inside shows, and that inside is the left page */
+  #lid{position:absolute;top:0;left:var(--P);width:var(--P);height:100%;transform-origin:0 50%;transform:translateZ(1px);transform-style:preserve-3d}
+  #cover.open #lid{transform:rotateY(-180deg) translateZ(1px)}
+  #lid .face{position:absolute;inset:0}
+  #lid .back{transform:rotateY(180deg);display:none}
+  #lid.flip .back{display:block} #lid.flip .front{display:none}
+  .shade{position:absolute;inset:0;pointer-events:none;opacity:0;border-radius:inherit}
+  .front .shade{background:linear-gradient(90deg,rgba(90,30,55,.55),rgba(90,30,55,.25))}
+  .back .shade{background:linear-gradient(270deg,rgba(150,90,100,.5),rgba(150,90,100,.15))}
   .cloth{position:absolute;inset:0;border-radius:3px 7px 7px 3px;overflow:hidden;
     background:repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,rgba(120,40,60,.05) 0 1px,transparent 1px 3px),
       linear-gradient(160deg,#f3c3bd 0%,#e9a4a6 48%,#d98896 100%);
@@ -58,7 +62,7 @@
   /* the words bloom in letter by letter, softly, like ink spreading into paper */
   .wd{display:inline-block;white-space:nowrap}
   .c{display:inline-block;opacity:0;filter:blur(6px);transform:translateY(.28em);color:#c98ba0;
-    transition:opacity 1.6s ease,filter 1.8s ease,transform 1.8s cubic-bezier(.2,.7,.3,1),color 2.4s ease}
+    transition:opacity 2.4s ease,filter 2.6s ease,transform 2.6s cubic-bezier(.2,.7,.3,1),color 3.2s ease}
   .ink .c{opacity:1;filter:blur(0);transform:none;color:inherit}
   #cover.leave .c{opacity:0;filter:blur(5px);transform:translateY(-.6em);transition:opacity 1.3s ease,filter 1.3s ease,transform 1.6s ease}
   .orn{display:block;width:40%;margin:.5em auto 0;opacity:0;transition:opacity 1.8s ease}
@@ -74,7 +78,7 @@
   #snd svg{width:20px;height:20px;display:block;margin:auto}
   #snd .x{display:none} #snd.muted .x{display:inline} #snd.muted .wave{display:none}
   #snd:focus-visible{outline:2px solid #fff;outline-offset:2px}
-  @media (prefers-reduced-motion:reduce){#book,.pL,#lid,.c{transition-duration:.01s!important}#book.float{animation:none}}
+  @media (prefers-reduced-motion:reduce){#book,.c{transition-duration:.01s!important}#book.float{animation:none}}
 </style>
 </head>
 <body>
@@ -88,18 +92,19 @@
       <p>Ve en güzel tarafı,<br>sonunu henüz yazmadık.</p>
       <svg class="orn" viewBox="0 0 120 14"><path d="M4 7h42M74 7h42" stroke="#c48a9c" stroke-width=".9" stroke-linecap="round"/><path d="M60 2.2c1.9 2.6 4.6 3.6 7.4 4.8-2.8 1.2-5.5 2.2-7.4 4.8-1.9-2.6-4.6-3.6-7.4-4.8 2.8-1.2 5.5-2.2 7.4-4.8z" fill="#d79aad"/></svg>
     </div></div>
-    <div class="page pL"><div class="in" id="pL">
+    <div id="lid"><div class="face back page pL"><div class="in" id="pL">
       <p class="to">Ayşe Büşra Ünal’a,</p>
       <p>Sen hep kitapların içinde başka dünyalar buldun.</p>
       <p>Ben ise bütün dünyamı sende buldum.</p>
-    </div></div>
-    <div id="lid"><div class="cloth">
+    </div><div class="shade"></div></div>
+    <div class="face front cloth">
       <div class="win"><canvas id="mini"></canvas></div>
       <div class="title">Bizim Kitabımız</div>
       <div class="sub">en uzun gece</div>
       <svg class="sprig" viewBox="0 0 100 24"><path d="M8 18C30 16 52 10 92 6" stroke="#8d4a62" stroke-width="1.1" fill="none" stroke-linecap="round"/>
         <g fill="#b8667f"><ellipse cx="30" cy="13" rx="5" ry="2.2" transform="rotate(-30 30 13)"/><ellipse cx="44" cy="15" rx="5" ry="2.2" transform="rotate(25 44 15)"/><ellipse cx="58" cy="9" rx="5" ry="2.2" transform="rotate(-25 58 9)"/><ellipse cx="72" cy="11" rx="5" ry="2.2" transform="rotate(25 72 11)"/></g>
         <circle cx="92" cy="6" r="3.6" fill="#fff1e8"/><circle cx="92" cy="6" r="1.5" fill="#e48aa0"/></svg>
+      <div class="shade"></div>
     </div></div>
   </div></div>
   <div id="hintC">sayfalar hazırlanıyor…</div>
@@ -325,15 +330,37 @@ function letters(el) { const out = [];
   }
   return out; }
 const LL = letters(pL), LR = letters(pR);
-const STEP = 0.048, LINE = 0.75;          // seconds between letters, and the breath between lines
+const STEP = 0.078, LINE = 1.25;          // seconds between letters, and the breath between lines
 let inkEnd = 0;
 function schedule(groups, start, f) { let t = start; for (const g of groups) { for (const c of g) { c.style.transitionDelay = (t * f).toFixed(3) + 's'; t += STEP; } t += LINE; } return t; }
 function ink(f) {   // f < 1 hurries the letters along
   const tR = schedule(LL, 0, f) + 0.5; const end = schedule(LR, tR, f);
   pR.querySelector('.orn').style.transitionDelay = (end * f).toFixed(2) + 's';
-  pL.classList.add('ink'); pR.classList.add('ink'); return end * f + 1.6;
+  pL.classList.add('ink'); pR.classList.add('ink'); return end * f + 2.4;
 }
 let stage = 'closed', readyTimer = 0, cur0 = null;
+function openBook() {
+  const book = document.getElementById('book'), lid = document.getElementById('lid'), sh = book.querySelector('.shadow');
+  const shF = lid.querySelector('.front .shade'), shB = lid.querySelector('.back .shade');
+  const cs = getComputedStyle(cover), P = parseFloat(cs.getPropertyValue('--P')), Z0 = parseFloat(cs.getPropertyValue('--Z0'));
+  book.classList.remove('float'); book.style.transition = 'none';
+  const D = 2.6, t0 = performance.now(), io = x => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  (function step() {
+    const x = Math.min(1, (performance.now() - t0) / 1000 / D);
+    const m = io(Math.min(1, x / 0.85));                         // the book slides to the middle and settles
+    const a = 180 * io(Math.max(0, Math.min(1, (x - 0.08) / 0.86)));   // the cover swings over
+    const z = Z0 + (1 - Z0) * m;
+    book.style.transform = `translateX(${-0.5 * P * Z0 * (1 - m)}px) scale(${z}) rotateX(${6 * (1 - m)}deg)`;
+    const lift = Math.sin(a * Math.PI / 180) * P * 0.06;           // it lifts off the pages as it turns
+    lid.style.transform = `rotateY(${-a}deg) translateZ(${1 + lift}px)`;
+    lid.classList.toggle('flip', a > 90);
+    const side = Math.abs(Math.sin(a * Math.PI / 180));
+    shF.style.opacity = a <= 90 ? side * 0.9 : 0; shB.style.opacity = a > 90 ? side : 0;
+    sh.style.left = `calc(var(--P) * ${0.72 - 0.76 * m})`;
+    if (x < 1) return requestAnimationFrame(step);
+    book.style.transform = book.style.transition = lid.style.transform = sh.style.left = ''; cover.classList.add('open'); lid.classList.add('flip');
+  })();
+}
 function readyToLeave() { stage = 'read'; hintC.textContent = 'devam etmek için dokun'; hintC.classList.add('on'); }
 let firstReady = false;
 const firstFrame = load(0).then(f => { firstReady = true; cur0 = f; return f; });
@@ -342,8 +369,8 @@ requestAnimationFrame(skyFrame);
 cover.addEventListener('pointerdown', async () => {
   startAudio();
   if (stage === 'closed') {
-    stage = 'opening'; hintC.classList.remove('on'); document.getElementById('book').classList.remove('float'); cover.classList.add('open');
-    readyTimer = setTimeout(() => { const d = ink(1); readyTimer = setTimeout(readyToLeave, d * 1000); }, 2000);
+    stage = 'opening'; hintC.classList.remove('on'); openBook();
+    readyTimer = setTimeout(() => { const d = ink(1); readyTimer = setTimeout(readyToLeave, d * 1000); }, 2700);
   } else if (stage === 'opening') {
     if (!pL.classList.contains('ink')) return;            // the book is still opening
     clearTimeout(readyTimer); pL.classList.remove('ink'); pR.classList.remove('ink'); void pL.offsetWidth;

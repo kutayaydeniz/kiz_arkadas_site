@@ -467,6 +467,7 @@ function tap(x, y) {
 addEventListener('pointerdown', e => { ptr.vx = 0; ptr.vy = 0; ptr.x = e.clientX; ptr.y = e.clientY; ptr.t = performance.now() / 1000; tap(e.clientX, e.clientY); });
 // taps the book passes on (a phone browser can send a touch to the book instead of to this page), and touch for browsers without pointer events
 addEventListener('message', e => { const m = e.data || {}; if (m.scene === 'tap') tap(m.x, m.y, performance.now() / 1000); });
+for (const ev of ['touchend', 'click']) addEventListener(ev, () => { try { parent.unlockAudio && parent.unlockAudio(); } catch (e) {} }, true);   // a finished tap here may start the song
 if (!window.PointerEvent) addEventListener('touchstart', e => { const t = e.changedTouches[0]; tap(t.clientX, t.clientY, performance.now() / 1000); }, { passive: true });
 addEventListener('pointermove', e => { const now = performance.now() / 1000, dt = Math.max(0.008, now - ptr.t);
   if (e.buttons || e.pointerType === 'touch' || now - ptr.t < 0.3) { ptr.vx = (e.clientX - ptr.x) / dt; ptr.vy = (e.clientY - ptr.y) / dt; ptr.t = now; } ptr.x = e.clientX; ptr.y = e.clientY; });

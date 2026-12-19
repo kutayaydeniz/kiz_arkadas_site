@@ -285,11 +285,12 @@ function wake() {
   if (st.k === 8) pageEl.classList.remove('on');
   play('wake' + st.k, { fade: 0.22, then: () => { play('loop' + st.k, { loop: true }); st.busy = false;
     if (st.k < ORDER.length) { st.phase = 'play'; say('Parlayan oyuncağa dokun ✦  ' + st.k + '/11'); vid('wake' + (st.k + 1)); vid('loop' + (st.k + 1)); }
-    else { st.phase = 'book'; say(''); vid('book'); setTimeout(() => { const d = typeText(TXT.awake); setTimeout(() => { if (st.phase === 'book') say('Kitaba dokun ✦'); }, d + 300); }, 900); } } });
+    else { st.phase = 'book'; say(''); vid('book'); setTimeout(() => { if (st.phase !== 'book') return; const d = typeText(TXT.awake); setTimeout(() => { if (st.phase === 'book') say('Kitaba dokun ✦'); }, d + 300); }, 900); } } });
   say('');
 }
+function hidePage() { clearInterval(typing); pageEl.classList.remove('on'); }
 function openBook() {
-  st.phase = 'flying'; say(''); pageEl.classList.remove('on'); SFX.book();
+  st.phase = 'flying'; say(''); hidePage(); SFX.book();
   const [x, y] = T.book; burst(x, y, 30, '255,230,170', 50);
   vid('loop11'); vid('end');
   play('book', { fade: 0.35, then: () => {
@@ -367,6 +368,7 @@ function drawPage(g, t, R) {
   g.restore();
 }
 function showFinal() {
+  hidePage(); say('');
   // the words come one line at a time, slowly, as the shop sleeps in the moonlight
   const box = document.getElementById('final'); box.innerHTML = '';
   let at = 400;

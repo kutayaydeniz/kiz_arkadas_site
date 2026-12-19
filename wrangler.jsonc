@@ -3,6 +3,8 @@
   "name": "kiz-arkadas-site",
   "compatibility_date": "2026-12-01",
   "main": "worker/index.js",
+  // keep the values set in the dashboard (TG_TOKEN, TG_CHAT) when the site is deployed again
+  "keep_vars": true,
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",

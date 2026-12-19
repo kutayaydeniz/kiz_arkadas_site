@@ -2,7 +2,8 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,viewport-fit=cover,user-scalable=no">
+<script>/* no zooming: iPhone Safari ignores user-scalable=no, so pinch and double-tap are stopped here */for(const ev of ['gesturestart','gesturechange','gestureend'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault()},{passive:false});let lastTouchEnd=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastTouchEnd<350&&e.cancelable)e.preventDefault();lastTouchEnd=n},{passive:false});document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});</script>
 <meta name="theme-color" content="#d98fa0">
 <title>Bizim Kitabımız</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -204,9 +205,19 @@ function music(i, force) {
   if (loopNow) loopNow.stop(2.6);
   loopNow = makeLoop(i);
 }
-function startAudio() {
-  if (!actx || started) return; started = true; actx.resume(); snd.classList.add('on'); music(Math.max(0, wantSeg));
+// iPhone Safari lets sound start only on a finished tap (touchend / click), not when the finger lands;
+// so every tap tries again until the sound is really running, with a silent note to wake the speaker
+function unlockAudio() {
+  if (!actx) return;
+  if (actx.state !== 'running') {
+    try { actx.resume(); } catch (e) {}
+    try { const s = actx.createBufferSource(); s.buffer = actx.createBuffer(1, 1, 22050); s.connect(actx.destination); s.start(0); } catch (e) {}
+  }
+  if (!started) { started = true; snd.classList.add('on'); music(Math.max(0, wantSeg)); }
 }
+window.unlockAudio = unlockAudio;       // the chapters call this from their own taps
+function startAudio() { unlockAudio(); }
+for (const ev of ['touchend', 'click', 'pointerup', 'keydown']) addEventListener(ev, unlockAudio, true);
 snd.addEventListener('pointerdown', e => e.stopPropagation());
 // iPhone Safari can keep sending touches to this page after a chapter's frame appears; pass them on to the chapter
 document.addEventListener('pointerdown', e => {
